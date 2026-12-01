@@ -2,7 +2,7 @@
 
 const ui = Object.fromEntries([
   "arena", "track", "intro", "best", "score", "combo", "speed", "sound", "help",
-  "help-footer", "start", "pause", "paused", "resume", "pause-restart", "result",
+  "help-footer", "start", "pause", "fullscreen", "paused", "resume", "pause-restart", "result",
   "result-reason", "result-score", "result-combo", "new-record", "retry",
   "cue", "cue-text", "timing", "timing-fill", "instructions", "announcement"
 ].map((id) => [id, document.getElementById(id)]));
@@ -21,6 +21,8 @@ const moveButtons = Object.fromEntries(
   [...document.querySelectorAll("[data-move]")].map((button) => [button.dataset.move, button])
 );
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+const standalone = navigator.standalone === true ||
+  matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
 const ctx = ui.track.getContext("2d");
 const accent = "#dbff55";
 const baseSpeed = 328;
@@ -60,6 +62,9 @@ let scale = 1;
 let floorY = 0;
 let runnerX = 0;
 let activeHint = "";
+let swipe;
+let viewportFullscreen = false;
+let fullscreenPending = false;
 
 function soundEffect(effect) {
   if (!sound || !audio || audio.state !== "running") return;
@@ -109,6 +114,7 @@ function updateScore() {
 
 function setState(next) {
   state = next;
+  swipe = null;
   ui.arena.dataset.state = next;
   ui.intro.hidden = next !== "ready";
   ui.cue.hidden = next !== "running";
@@ -181,6 +187,39 @@ function togglePause() {
   }
 }
 
+function updateFullscreen() {
+  const active = viewportFullscreen || document.fullscreenElement === document.documentElement;
+  document.documentElement.classList.toggle("immersive", active || standalone);
+  ui.fullscreen.hidden = standalone;
+  ui.fullscreen.setAttribute("aria-pressed", String(active));
+  ui.fullscreen.title = active ? "Tam ekrandan çık" : "Tam ekran";
+  ui.fullscreen.querySelector("use").setAttribute("href", active ? "#i-exit-fullscreen" : "#i-fullscreen");
+}
+
+async function toggleFullscreen() {
+  if (fullscreenPending) return;
+  if (viewportFullscreen) {
+    viewportFullscreen = false;
+    updateFullscreen();
+    return;
+  }
+  fullscreenPending = true;
+  try {
+    if (document.fullscreenElement === document.documentElement) {
+      await document.exitFullscreen();
+    } else if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    } else {
+      viewportFullscreen = true;
+    }
+  } catch {
+    viewportFullscreen = !document.fullscreenElement;
+  } finally {
+    fullscreenPending = false;
+    updateFullscreen();
+  }
+}
+
 function finish(message) {
   soundEffect("fail");
   ui["result-reason"].textContent = message;
@@ -236,6 +275,32 @@ function enterMove(input) {
   obstacle.transformAt = run.time;
   run.flash = { at: run.time, color: shapes[input].color };
   animateMove(input, seconds);
+}
+
+function beginSwipe(event) {
+  if (state !== "running" || event.pointerType !== "touch" || !event.isPrimary) return;
+  swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  ui.arena.setPointerCapture(event.pointerId);
+}
+
+function readSwipe(event) {
+  if (event.pointerId !== swipe?.id) return;
+  const dx = event.clientX - swipe.x;
+  const dy = event.clientY - swipe.y;
+  const horizontal = Math.abs(dx);
+  const vertical = Math.abs(dy);
+  if (Math.max(horizontal, vertical) < 30 || Math.min(horizontal, vertical) > Math.max(horizontal, vertical) * .78) return;
+
+  swipe = null;
+  if (horizontal > vertical) {
+    if (dx > 0) enterMove("dash");
+  } else {
+    enterMove(dy < 0 ? "jump" : "slide");
+  }
+}
+
+function clearSwipe(event) {
+  if (event.pointerId === swipe?.id) swipe = null;
 }
 
 function passObstacle(obstacle) {
@@ -606,6 +671,8 @@ ui.retry.addEventListener("click", start);
 ui["pause-restart"].addEventListener("click", start);
 ui.resume.addEventListener("click", togglePause);
 ui.pause.addEventListener("click", togglePause);
+ui.fullscreen.addEventListener("click", toggleFullscreen);
+document.addEventListener("fullscreenchange", updateFullscreen);
 ui.help.addEventListener("click", openInstructions);
 ui["help-footer"].addEventListener("click", openInstructions);
 ui.sound.addEventListener("click", () => {
@@ -617,6 +684,14 @@ ui.sound.addEventListener("click", () => {
 for (const [move, button] of Object.entries(moveButtons)) {
   button.addEventListener("click", () => enterMove(move));
 }
+ui.arena.addEventListener("pointerdown", beginSwipe);
+ui.arena.addEventListener("pointermove", readSwipe);
+ui.arena.addEventListener("pointerup", (event) => {
+  readSwipe(event);
+  clearSwipe(event);
+});
+ui.arena.addEventListener("pointercancel", clearSwipe);
+ui.arena.addEventListener("lostpointercapture", clearSwipe);
 
 document.addEventListener("keydown", (event) => {
   if (ui.instructions.open || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -645,5 +720,6 @@ motionPreference.addEventListener("change", draw);
 ui.arena.tabIndex = -1;
 ui.best.textContent = number(best);
 updateSoundButton();
+updateFullscreen();
 new ResizeObserver(fitCanvas).observe(ui.track);
 requestAnimationFrame(frame);

@@ -2,12 +2,15 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0c0913">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="description" content="MINDLAG. Önceki engeli hatırla, doğru hamleyi yap ve sonsuz parkurda rekorunu kır.">
   <title>MINDLAG — Refleks ve hafıza parkuru</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="game.js"></script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="game.js?v=2"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -21,6 +24,8 @@
     <symbol id="i-speed" viewBox="0 0 24 24"><path d="M5 17a8 8 0 1 1 14 0M12 14l4-4m-9 8h10"/><circle cx="12" cy="14" r="1"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="i-exit-fullscreen" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m16 0h-5v5"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
@@ -61,9 +66,14 @@
           <div class="stat"><svg class="icon" aria-hidden="true"><use href="#i-combo"/></svg><dt>KOMBO</dt><dd id="combo">×0</dd></div>
           <div class="stat"><svg class="icon" aria-hidden="true"><use href="#i-speed"/></svg><dt>HIZ</dt><dd id="speed">1.0×</dd></div>
         </dl>
-        <button class="icon-button pause-control" id="pause" type="button" aria-label="Duraklat" title="Duraklat (Esc)" disabled>
-          <svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg>
-        </button>
+        <div class="hud-controls">
+          <button class="icon-button pause-control" id="pause" type="button" aria-label="Duraklat" title="Duraklat (Esc)" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg>
+          </button>
+          <button class="icon-button pause-control" id="fullscreen" type="button" aria-label="Tam ekran" aria-pressed="false" title="Tam ekran">
+            <svg class="icon" aria-hidden="true"><use href="#i-fullscreen"/></svg>
+          </button>
+        </div>
       </div>
 
       <div class="arena" id="arena" data-state="ready">
@@ -76,6 +86,7 @@
           <p>Bir önceki engeli hatırla. <strong>Onun hamlesini yap.</strong></p>
           <button class="primary-button" id="start" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Koşuya başla</button>
           <div class="key-hint"><kbd>ENTER</kbd> ile başlat</div>
+          <div class="swipe-guide"><span>Parkurda kaydır</span><span>↑ Zıpla · ↓ Kay · → Atıl</span></div>
         </div>
 
         <div class="run-cue" id="cue" hidden>
@@ -121,7 +132,7 @@
     </section>
 
     <footer class="console-footer">
-      <span><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg> Klavye veya hamle düğmeleriyle oyna</span>
+      <span><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg> Klavye, hamle düğmeleri veya kaydırma</span>
       <button id="help-footer" type="button">Nasıl oynanır? <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
     </footer>
   </main>
@@ -137,6 +148,7 @@
       <li>Geçtiğin engelin ilk şeklini hatırla. Bir sonraki hamleni o belirler.</li>
     </ol>
     <p class="dialog-example">Örneğin ilk engel alçak duvar, ikinci engel sarkan bir bloksa ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.</p>
+    <p class="dialog-swipe">Dokunmatik ekranda parkurun üzerinde yukarı, aşağı veya sağa kaydır.</p>
     <p class="dialog-keys">
       <kbd aria-label="Yukarı ok"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></kbd> zıpla
       <kbd aria-label="Aşağı ok"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></kbd> kay
