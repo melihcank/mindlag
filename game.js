@@ -65,6 +65,7 @@ let activeHint = "";
 let swipe;
 let viewportFullscreen = false;
 let fullscreenPending = false;
+let fullscreenTouch;
 
 function soundEffect(effect) {
   if (!sound || !audio || audio.state !== "running") return;
@@ -672,6 +673,21 @@ ui["pause-restart"].addEventListener("click", start);
 ui.resume.addEventListener("click", togglePause);
 ui.pause.addEventListener("click", togglePause);
 ui.fullscreen.addEventListener("click", toggleFullscreen);
+ui.fullscreen.addEventListener("touchstart", (event) => {
+  fullscreenTouch = event.touches.length === 1 ? event.changedTouches[0] : null;
+}, { passive: true });
+ui.fullscreen.addEventListener("touchend", (event) => {
+  const start = fullscreenTouch;
+  fullscreenTouch = null;
+  if (!start || event.changedTouches.length !== 1) return;
+  const end = event.changedTouches[0];
+  if (end.identifier !== start.identifier || Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 14) return;
+  event.preventDefault();
+  toggleFullscreen();
+}, { passive: false });
+ui.fullscreen.addEventListener("touchcancel", () => {
+  fullscreenTouch = null;
+});
 document.addEventListener("fullscreenchange", updateFullscreen);
 ui.help.addEventListener("click", openInstructions);
 ui["help-footer"].addEventListener("click", openInstructions);
