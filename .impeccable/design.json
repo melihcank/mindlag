@@ -1,0 +1,289 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T17:42:23.504Z",
+  "title": "Design System: MINDLAG",
+  "extensions": {
+    "colorMeta": {
+      "page": {
+        "role": "neutral",
+        "displayName": "Gece zemini",
+        "tonalRamp": [
+          "oklch(15% 0.0217 297.60)",
+          "oklch(26% 0.0217 297.60)",
+          "oklch(38% 0.0217 297.60)",
+          "oklch(49% 0.0217 297.60)",
+          "oklch(61% 0.0217 297.60)",
+          "oklch(72% 0.0217 297.60)",
+          "oklch(84% 0.0217 297.60)",
+          "oklch(95% 0.0217 297.60)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Koyu mor panel",
+        "tonalRamp": [
+          "oklch(15% 0.0305 298.83)",
+          "oklch(26% 0.0305 298.83)",
+          "oklch(38% 0.0305 298.83)",
+          "oklch(49% 0.0305 298.83)",
+          "oklch(61% 0.0305 298.83)",
+          "oklch(72% 0.0305 298.83)",
+          "oklch(84% 0.0305 298.83)",
+          "oklch(95% 0.0305 298.83)"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Mor kenar çizgisi",
+        "tonalRamp": [
+          "oklch(15% 0.0517 301.35)",
+          "oklch(26% 0.0517 301.35)",
+          "oklch(38% 0.0517 301.35)",
+          "oklch(49% 0.0517 301.35)",
+          "oklch(61% 0.0517 301.35)",
+          "oklch(72% 0.0517 301.35)",
+          "oklch(84% 0.0517 301.35)",
+          "oklch(95% 0.0517 301.35)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Kırık beyaz metin",
+        "tonalRamp": [
+          "oklch(15% 0.0130 310.53)",
+          "oklch(26% 0.0130 310.53)",
+          "oklch(38% 0.0130 310.53)",
+          "oklch(49% 0.0130 310.53)",
+          "oklch(61% 0.0130 310.53)",
+          "oklch(72% 0.0130 310.53)",
+          "oklch(84% 0.0130 310.53)",
+          "oklch(95% 0.0130 310.53)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Soluk lavanta etiket",
+        "tonalRamp": [
+          "oklch(15% 0.0429 302.60)",
+          "oklch(26% 0.0429 302.60)",
+          "oklch(38% 0.0429 302.60)",
+          "oklch(49% 0.0429 302.60)",
+          "oklch(61% 0.0429 302.60)",
+          "oklch(72% 0.0429 302.60)",
+          "oklch(84% 0.0429 302.60)",
+          "oklch(95% 0.0429 302.60)"
+        ]
+      },
+      "acid": {
+        "role": "primary",
+        "displayName": "Asit yeşili",
+        "tonalRamp": [
+          "oklch(15% 0.1935 120.59)",
+          "oklch(26% 0.1935 120.59)",
+          "oklch(38% 0.1935 120.59)",
+          "oklch(49% 0.1935 120.59)",
+          "oklch(61% 0.1935 120.59)",
+          "oklch(72% 0.1935 120.59)",
+          "oklch(84% 0.1935 120.59)",
+          "oklch(95% 0.1935 120.59)"
+        ]
+      },
+      "jump": {
+        "role": "secondary",
+        "displayName": "Alçak duvar lavantası",
+        "tonalRamp": [
+          "oklch(15% 0.1463 301.74)",
+          "oklch(26% 0.1463 301.74)",
+          "oklch(38% 0.1463 301.74)",
+          "oklch(49% 0.1463 301.74)",
+          "oklch(61% 0.1463 301.74)",
+          "oklch(72% 0.1463 301.74)",
+          "oklch(84% 0.1463 301.74)",
+          "oklch(95% 0.1463 301.74)"
+        ]
+      },
+      "slide": {
+        "role": "secondary",
+        "displayName": "Sarkan blok pembesi",
+        "tonalRamp": [
+          "oklch(15% 0.1601 345.28)",
+          "oklch(26% 0.1601 345.28)",
+          "oklch(38% 0.1601 345.28)",
+          "oklch(49% 0.1601 345.28)",
+          "oklch(61% 0.1601 345.28)",
+          "oklch(72% 0.1601 345.28)",
+          "oklch(84% 0.1601 345.28)",
+          "oklch(95% 0.1601 345.28)"
+        ]
+      },
+      "dash": {
+        "role": "secondary",
+        "displayName": "Geniş boşluk turkuazı",
+        "tonalRamp": [
+          "oklch(15% 0.1101 195.32)",
+          "oklch(26% 0.1101 195.32)",
+          "oklch(38% 0.1101 195.32)",
+          "oklch(49% 0.1101 195.32)",
+          "oklch(61% 0.1101 195.32)",
+          "oklch(72% 0.1101 195.32)",
+          "oklch(84% 0.1101 195.32)",
+          "oklch(95% 0.1101 195.32)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Oyun logosu",
+        "purpose": "Açılışta yerel Chakra Petch, kalın italik."
+      },
+      "headline": {
+        "displayName": "Durum başlığı",
+        "purpose": "Duraklama ve sonuç ekranlarını tanımlar."
+      },
+      "body": {
+        "displayName": "Gövde",
+        "purpose": "Açıklamalar ve yardım metni."
+      },
+      "label": {
+        "displayName": "HUD etiketi",
+        "purpose": "Skor, kombo, hız ve rekor alanları."
+      },
+      "measure": {
+        "displayName": "Sabit aralıklı sayaç",
+        "purpose": "Skor değerleri ve klavye kısayolları."
+      }
+    },
+    "shadows": [
+      {
+        "name": "logo-drop",
+        "value": "0 6px 24px #080411b8",
+        "purpose": "Oyun adını şehir silüetinden ayırır."
+      },
+      {
+        "name": "primary-rest",
+        "value": "0 6px 24px #0a060e6b",
+        "purpose": "Ana düğmeyi sahnenin üzerine taşır."
+      },
+      {
+        "name": "primary-hover",
+        "value": "0 8px 25px #08040fc0",
+        "purpose": "Ana düğmenin üzerine gelindiğinde derinliği artırır."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-transition",
+        "value": "160ms",
+        "purpose": "Düğme zemini, kenarı veya konumu."
+      },
+      {
+        "name": "obstacle-transform",
+        "value": "160ms",
+        "purpose": "Doğru hamlede engelin silüet değişimi ve kenar parlaması."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "690px"
+      },
+      {
+        "name": "touch-layout",
+        "value": "505px"
+      },
+      {
+        "name": "narrow",
+        "value": "350px"
+      },
+      {
+        "name": "short-touch-height",
+        "value": "720px"
+      },
+      {
+        "name": "short-landscape-height",
+        "value": "510px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Ana düğme",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Koşuyu başlatır, sürdürür veya yineler.",
+      "html": "<button class=\"ds-primary\" type=\"button\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"currentColor\" stroke=\"none\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m8 5 11 7-11 7Z\"/></svg> Koşuya başla</button>",
+      "css": ".ds-primary { display: inline-flex; min-height: 49px; min-width: 176px; justify-content: center; align-items: center; gap: 7px; padding: 9px 20px; border: 1px solid #e4ff81; border-radius: 7px; background: var(--acid, #dbff55); color: #191327; font: 850 .96rem \"Segoe UI\", system-ui, sans-serif; box-shadow: 0 6px 24px #0a060e6b; transition: background .16s, transform .16s, box-shadow .16s; touch-action: manipulation; cursor: pointer; } .ds-primary:hover { background: #edff9d; transform: translateY(-2px); box-shadow: 0 8px 25px #08040fc0; } .ds-primary:active { transform: translateY(1px); } .ds-primary:focus-visible { outline: 2px solid var(--acid, #dbff55); outline-offset: 4px; } @media (prefers-reduced-motion: reduce) { .ds-primary { transition-duration: 0s; } }"
+    },
+    {
+      "name": "Simge düğmesi",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "Ses, yardım ve duraklatma seçeneklerini görünür kılar.",
+      "html": "<button class=\"ds-icon-button\" type=\"button\" aria-label=\"Sesi aç veya kapat\" aria-pressed=\"false\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9h4l5-4v14l-5-4H4Zm12 1 5 5m0-5-5 5\"/></svg></button>",
+      "css": ".ds-icon-button { display: grid; width: 38px; height: 38px; padding: 0; place-items: center; border-radius: 8px; border: 1px solid var(--edge, #302541); color: var(--muted, #b0a5c2); background: #181120; transition: color .16s, background .16s, border-color .16s; cursor: pointer; } .ds-icon-button:hover:not(:disabled), .ds-icon-button[aria-pressed=\"true\"] { color: var(--ink, #f5f0f9); background: #271b36; border-color: #554068; } .ds-icon-button:disabled { opacity: .45; cursor: default; } .ds-icon-button:focus-visible { outline: 2px solid var(--acid, #dbff55); outline-offset: 4px; } @media (prefers-reduced-motion: reduce) { .ds-icon-button { transition-duration: 0s; } }"
+    },
+    {
+      "name": "Zıpla düğmesi",
+      "kind": "button",
+      "refersTo": "button-move",
+      "description": "Alçak duvar için renk, simge ve klavye kısayolunu gösterir.",
+      "html": "<button class=\"ds-move\" type=\"button\"><span class=\"ds-move-icon\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 19h6v-5h4V9h8m-5-5h5v5m0-5-7 7\"/></svg></span><span class=\"ds-move-copy\"><strong>Zıpla</strong><span>Alçak duvar</span></span><kbd class=\"ds-keycap\" aria-label=\"Yukarı ok\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 19V5m-6 6 6-6 6 6\"/></svg></kbd></button>",
+      "css": ".ds-move { --move-color: var(--jump, #c39aff); display: flex; min-width: 0; min-height: 75px; align-items: center; gap: 12px; padding: 10px 13px; text-align: left; background: #15101f; color: var(--ink, #f5f0f9); border: 1px solid var(--edge, #302541); border-radius: 10px; transition: background .16s, border-color .16s; touch-action: manipulation; font-family: \"Segoe UI\", system-ui, sans-serif; cursor: pointer; } .ds-move:hover, .ds-move:active, .ds-move.ds-is-pressed { background: color-mix(in srgb, var(--move-color) 12%, #15101f); border-color: color-mix(in srgb, var(--move-color) 64%, var(--edge, #302541)); } .ds-move-icon { display: grid; flex: none; width: 38px; height: 38px; place-items: center; border-radius: 8px; color: var(--move-color); background: color-mix(in srgb, var(--move-color) 13%, #181021); } .ds-move-icon svg { width: 22px; height: 22px; } .ds-move-copy { display: grid; align-content: center; gap: 2px; min-width: 0; } .ds-move-copy strong { font-size: .94rem; font-weight: 750; line-height: 1.17; } .ds-move-copy > span { color: var(--muted, #b0a5c2); font-size: .78rem; line-height: 1.2; } .ds-keycap { display: inline-grid; min-width: 25px; min-height: 19px; place-items: center; padding: 1px 5px; border: 1px solid #443453; border-radius: 4px; background: #1f162b; color: #e4d8f0; font: 650 .66rem var(--measure, \"Cascadia Code\", Consolas, monospace); white-space: nowrap; } .ds-move > .ds-keycap { min-height: 25px; margin-left: auto; padding-inline: 6px; color: #dbcee8; } .ds-move > .ds-keycap svg { width: 15px; height: 15px; } .ds-move:focus-visible { outline: 2px solid var(--acid, #dbff55); outline-offset: 4px; } @media (prefers-reduced-motion: reduce) { .ds-move { transition-duration: 0s; } }"
+    },
+    {
+      "name": "Kay düğmesi",
+      "kind": "button",
+      "refersTo": "button-move",
+      "description": "Sarkan engel için renk, simge ve klavye kısayolunu gösterir.",
+      "html": "<button class=\"ds-move\" type=\"button\"><span class=\"ds-move-icon\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6h18M6 10v4h10m-3-3 3 3-3 3m-8 3h14\"/></svg></span><span class=\"ds-move-copy\"><strong>Kay</strong><span>Sarkan engel</span></span><kbd class=\"ds-keycap\" aria-label=\"Aşağı ok\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14m-6-6 6 6 6-6\"/></svg></kbd></button>",
+      "css": ".ds-move { --move-color: var(--slide, #ff8bcf); display: flex; min-width: 0; min-height: 75px; align-items: center; gap: 12px; padding: 10px 13px; text-align: left; background: #15101f; color: var(--ink, #f5f0f9); border: 1px solid var(--edge, #302541); border-radius: 10px; transition: background .16s, border-color .16s; touch-action: manipulation; font-family: \"Segoe UI\", system-ui, sans-serif; cursor: pointer; } .ds-move:hover, .ds-move:active, .ds-move.ds-is-pressed { background: color-mix(in srgb, var(--move-color) 12%, #15101f); border-color: color-mix(in srgb, var(--move-color) 64%, var(--edge, #302541)); } .ds-move-icon { display: grid; flex: none; width: 38px; height: 38px; place-items: center; border-radius: 8px; color: var(--move-color); background: color-mix(in srgb, var(--move-color) 13%, #181021); } .ds-move-icon svg { width: 22px; height: 22px; } .ds-move-copy { display: grid; align-content: center; gap: 2px; min-width: 0; } .ds-move-copy strong { font-size: .94rem; font-weight: 750; line-height: 1.17; } .ds-move-copy > span { color: var(--muted, #b0a5c2); font-size: .78rem; line-height: 1.2; } .ds-keycap { display: inline-grid; min-width: 25px; min-height: 19px; place-items: center; padding: 1px 5px; border: 1px solid #443453; border-radius: 4px; background: #1f162b; color: #e4d8f0; font: 650 .66rem var(--measure, \"Cascadia Code\", Consolas, monospace); white-space: nowrap; } .ds-move > .ds-keycap { min-height: 25px; margin-left: auto; padding-inline: 6px; color: #dbcee8; } .ds-move > .ds-keycap svg { width: 15px; height: 15px; } .ds-move:focus-visible { outline: 2px solid var(--acid, #dbff55); outline-offset: 4px; } @media (prefers-reduced-motion: reduce) { .ds-move { transition-duration: 0s; } }"
+    },
+    {
+      "name": "Atıl düğmesi",
+      "kind": "button",
+      "refersTo": "button-move",
+      "description": "Geniş boşluk için renk, simge ve klavye kısayolunu gösterir.",
+      "html": "<button class=\"ds-move\" type=\"button\"><span class=\"ds-move-icon\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7h10m-7 5h10M3 17h10m3-10 5 5-5 5\"/></svg></span><span class=\"ds-move-copy\"><strong>Atıl</strong><span>Geniş boşluk</span></span><kbd class=\"ds-keycap\" aria-label=\"Sağ ok\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14m-6-6 6 6-6 6\"/></svg></kbd></button>",
+      "css": ".ds-move { --move-color: var(--dash, #70ebeb); display: flex; min-width: 0; min-height: 75px; align-items: center; gap: 12px; padding: 10px 13px; text-align: left; background: #15101f; color: var(--ink, #f5f0f9); border: 1px solid var(--edge, #302541); border-radius: 10px; transition: background .16s, border-color .16s; touch-action: manipulation; font-family: \"Segoe UI\", system-ui, sans-serif; cursor: pointer; } .ds-move:hover, .ds-move:active, .ds-move.ds-is-pressed { background: color-mix(in srgb, var(--move-color) 12%, #15101f); border-color: color-mix(in srgb, var(--move-color) 64%, var(--edge, #302541)); } .ds-move-icon { display: grid; flex: none; width: 38px; height: 38px; place-items: center; border-radius: 8px; color: var(--move-color); background: color-mix(in srgb, var(--move-color) 13%, #181021); } .ds-move-icon svg { width: 22px; height: 22px; } .ds-move-copy { display: grid; align-content: center; gap: 2px; min-width: 0; } .ds-move-copy strong { font-size: .94rem; font-weight: 750; line-height: 1.17; } .ds-move-copy > span { color: var(--muted, #b0a5c2); font-size: .78rem; line-height: 1.2; } .ds-keycap { display: inline-grid; min-width: 25px; min-height: 19px; place-items: center; padding: 1px 5px; border: 1px solid #443453; border-radius: 4px; background: #1f162b; color: #e4d8f0; font: 650 .66rem var(--measure, \"Cascadia Code\", Consolas, monospace); white-space: nowrap; } .ds-move > .ds-keycap { min-height: 25px; margin-left: auto; padding-inline: 6px; color: #dbcee8; } .ds-move > .ds-keycap svg { width: 15px; height: 15px; } .ds-move:focus-visible { outline: 2px solid var(--acid, #dbff55); outline-offset: 4px; } @media (prefers-reduced-motion: reduce) { .ds-move { transition-duration: 0s; } }"
+    },
+    {
+      "name": "Tuş işareti",
+      "kind": "chip",
+      "refersTo": "keycap",
+      "description": "Klavye kısayolunu kısa ve sabit aralıklı bir etiketle gösterir.",
+      "html": "<kbd class=\"ds-keycap\">ENTER</kbd>",
+      "css": ".ds-keycap { display: inline-grid; min-width: 25px; min-height: 19px; place-items: center; padding: 1px 5px; border: 1px solid #443453; border-radius: 4px; background: #1f162b; color: #e4d8f0; font: 650 .66rem var(--measure, \"Cascadia Code\", Consolas, monospace); white-space: nowrap; }"
+    },
+    {
+      "name": "Zamanlama uyarısı",
+      "kind": "custom",
+      "refersTo": "cue-active",
+      "description": "Hamle penceresini ve kalan süreyi gösterir.",
+      "html": "<div class=\"ds-cue\"><span>Şimdi!</span><div class=\"ds-timing\"><span></span></div></div>",
+      "css": ".ds-cue { display: grid; justify-items: center; gap: 4px; width: max-content; text-align: center; } .ds-cue > span { padding: 6px 13px; border: 1px solid #adca46; border-radius: 6px; background: #180e25ed; color: var(--acid, #dbff55); font: 750 .85rem \"Segoe UI\", system-ui, sans-serif; } .ds-timing { width: 64px; height: 3px; overflow: hidden; background: #483455; } .ds-timing > span { display: block; width: 100%; height: 100%; transform-origin: left; background: var(--acid, #dbff55); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Gece vardiyasında endüstriyel çatı",
+    "overview": "Mor gece silüeti, metal çatı çizgileri ve asit yeşili koşucu sahnenin kimliğini kurar. Sakin üst skor şeridi ve koyu hamle düğmeleri dikkati parkurda tutar.\n\nCanvas 2D pist, engeller ve koşucuyu çizer. Başlangıç, zamanlama uyarısı ve durum ekranları sahnenin üzerinde HTML katmanları olarak yer alır. Klavye ve dokunma aynı hamle düğmelerini paylaşır.",
+    "keyCharacteristics": [
+      "Yerel şehir görseli ve mor tonlarla katmanlanan arena",
+      "İtalik, köşeli oyun adı ve sabit aralıklı sayaçlar",
+      "Renk, silüet ve okla tanınan üç engel"
+    ],
+    "rules": [
+      {
+        "name": "Hamle renkleri kuralı.",
+        "body": "Her engelin rengi, ok yönü ve silüeti ilgili düğmenin simgesini ve adını destekler.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do Klavye odağını koyu zemin üzerinde yeşil çizgiyle göster.",
+      "Do Üç engelin anlamını şekil, ok ve düğme metniyle destekle."
+    ],
+    "donts": [
+      "Don't Aktif uyarıda hatırlanması gereken hamlenin adını gösterme."
+    ]
+  }
+}
