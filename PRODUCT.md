@@ -16,4 +16,4 @@ MINDLAG refleks, kısa süreli hafıza ve içgüdü kontrolüne dayanan bir 2D p
 
 ## Capabilities and Constraints
 
-Alçak duvar zıplamayı, sarkan engel kaymayı, boşluk atılmayı ve sallanan gülle geri sıçramayı temsil eder. Doğru hamle mevcut engeli dönüştürür. Sonsuz parkur rastgele engeller üretir ve hızlanır. Bütün engeller, otomatik geçilen ilki de, arka arkaya iki parçalı ikililerdir; sıradaki ikilide önceki ikilinin hamleleri aynı sırayla istenir. Skor, seri, yerel rekor ve hızlı yeniden başlatma ilk prototipin parçasıdır. İki önceki engel, sahte engeller ve değişken kurallar sonraki sürümler için değerlendirilebilir.
+Alçak duvar zıplamayı, sarkan engel kaymayı, boşluk atılmayı ve sallanan gülle geri sıçramayı temsil eder. Doğru hamle mevcut engeli dönüştürür. Sonsuz parkur rastgele engeller üretir ve hızlanır. İlk 10 engel tekli, sonraki 10 engel ikili, sonrası üçlüdür; sıradaki engelde önceki engelin hamleleri aynı sırayla istenir. Skor, seri, yerel rekor ve hızlı yeniden başlatma ilk prototipin parçasıdır. İki önceki engel, sahte engeller ve değişken kurallar sonraki sürümler için değerlendirilebilir.

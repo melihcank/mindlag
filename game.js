@@ -29,15 +29,19 @@ const ctx = ui.track.getContext("2d");
 const accent = "#dbff55";
 const baseSpeed = 328;
 /*
-  İkili engel: iki parça arka arkaya gelir. Sıradaki engelde iki hamle, aynı sırayla istenir.
-  Varsayılan oyunda bütün engeller ikilidir. ?kombo=10 ilk 10 engeli tekli başlatır.
+  Aşamalar: ilk 10 engel tekli, sonraki 10 ikili, sonrası üçlüdür.
+  Çoklu engelin parçaları arka arkaya gelir; sıradaki engelde hamleler aynı sırayla istenir.
+  Deneme için ?asama=2 ikiliden, ?asama=3 üçlüden başlatır.
 */
-const comboParam = new URLSearchParams(location.search).get("kombo");
-const comboFrom = /^\d+$/.test(comboParam ?? "") ? Number(comboParam) : 0;
+const stageLength = 10;
+const maxStage = 3;
+const stageParam = new URLSearchParams(location.search).get("asama");
+const firstStage = /^[123]$/.test(stageParam ?? "") ? Number(stageParam) : 1;
+const groupNames = [null, "engel", "ikili", "üçlü"];
 const comboGap = 210;
-const firstHint = comboFrom === 0
-  ? "İlk ikili otomatik geçilir. İki hamleyi sırasıyla hatırla."
-  : "İlk engel otomatik geçilir. Hamlesini hatırla.";
+const firstHint = firstStage === 1
+  ? "İlk engel otomatik geçilir. Hamlesini hatırla."
+  : "İlk " + groupNames[firstStage] + " otomatik geçilir. Hamleleri sırasıyla hatırla.";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const number = (value) => String(value).padStart(4, "0");
@@ -154,19 +158,23 @@ function pace() {
 }
 
 function worldSpeed() {
-  return baseSpeed * pace() * run.slow;
+  return baseSpeed * pace();
 }
 
 function remaining(part) {
   return (part.distance - run.distance) / worldSpeed();
 }
 
-/* İki hamle arasında robotun yetişeceği kadar süre kalsın diye dünya kısa süre yavaşlar. */
-function comboSlow() {
-  const obstacle = run.obstacles[run.index];
-  if (run.memory?.length !== 2 || obstacle.distance - run.distance > 460) return 1;
-  const seconds = run.memory[0] === "back" ? .6 : .5;
-  return Math.min(1, comboGap / seconds / (baseSpeed * pace()));
+/*
+  Dünya hep aynı hızda akar; hamle animasyonu hıza ayak uydurur.
+  1 normal süre, .5 yarı süre demektir. Çoklu engelin hamleleri her hızda arka arkaya sığar.
+*/
+function moveTempo(type) {
+  return Math.min(1, comboGap / worldSpeed() / (type === "back" ? .6 : .5));
+}
+
+function moveLead(type) {
+  return { jump: .46, slide: .34, dash: .3, back: .42 }[type] * moveTempo(type);
 }
 
 function part(original, distance) {
@@ -178,14 +186,18 @@ function randomType(except) {
   return types[Math.floor(Math.random() * types.length)];
 }
 
+/* Otomatik geçilen 0. engel hedef sayılmaz. */
+function stageOf(number) {
+  return Math.min(maxStage, firstStage + Math.floor(Math.max(0, number - 1) / stageLength));
+}
+
 function addObstacle() {
   const number = run.generated++;
-  const first = number === 0 ? "jump" : randomType(number === 1 ? "jump" : null);
-  const types = [first];
-  if (comboFrom === 0 || number > comboFrom) types.push(randomType(first));
-  // Önceki engelin görünen veya istenen hali ikiliyse ikinci parçaya yer açılır.
-  const wide = run.obstacles.slice(-2).some((obstacle) => obstacle.types.length === 2);
-  run.tail += number === 0 ? 1260 : 745 + Math.random() * 150 + (wide ? comboGap : 0);
+  const types = [number === 0 ? "jump" : randomType(number === 1 ? "jump" : null)];
+  while (types.length < stageOf(number)) types.push(randomType(types.at(-1)));
+  // Önceki engelin görünen veya istenen parçaları kadar yer açılır.
+  const longest = Math.max(1, ...run.obstacles.slice(-2).map((obstacle) => obstacle.types.length));
+  run.tail += number === 0 ? 1260 : 745 + Math.random() * 150 + (longest - 1) * comboGap;
   run.obstacles.push({
     number, types, distance: run.tail,
     parts: types.map((type, index) => part(type, run.tail + index * comboGap)),
@@ -198,7 +210,7 @@ function start() {
   run = {
     time: 0, distance: 0, tail: 0, generated: 0, obstacles: [], index: 0,
     memory: null, score: 0, combo: 0, cleared: 0, initialBest: best,
-    movement: null, flash: null, feedback: null, particles: [], fall: null, cheerAt: -9, slow: 1
+    movement: null, flash: null, feedback: null, particles: [], fall: null, cheerAt: -9
   };
   runner.reset();
   for (let count = 0; count < 4; count++) addObstacle();
@@ -313,16 +325,14 @@ function mark(input) {
 }
 
 /* Hamle, engele varış anına göre zamanlanır. */
-const moveLead = { jump: .46, slide: .34, dash: .3, back: .42 };
-
 function animateMove(type, secondsToPass) {
-  const lead = moveLead[type];
+  const tempo = moveTempo(type);
   const arrive = run.time + secondsToPass;
-  const start = Math.max(run.time, arrive - lead);
+  const start = Math.max(run.time, arrive - moveLead(type));
   const leave = arrive + shapes[type].width / worldSpeed();
-  const tail = { jump: .22, slide: .2, dash: .16, back: .34 }[type];
-  const end = Math.max(leave + tail, start + (type === "back" ? .84 : .4));
-  run.movement = { type, at: run.time, start, arrive, leave, end };
+  const tail = { jump: .22, slide: .2, dash: .16, back: .34 }[type] * tempo;
+  const end = Math.max(leave + tail, start + (type === "back" ? .84 : .4) * tempo);
+  run.movement = { type, at: run.time, start, arrive, leave, end, tempo };
   soundEffect(type);
   burst(runnerX / scale, 25, shapes[type].color, 9);
 }
@@ -341,8 +351,8 @@ function needText(step) {
     const expected = shapes[run.memory[0]];
     return "Önceki engel " + expected.past + ". Gerekli hamle " + expected.move + ".";
   }
-  const [one, two] = run.memory.map((type) => shapes[type].name.toLocaleLowerCase("tr"));
-  return "Önceki ikili: " + one + ", sonra " + two + ". " + (step + 1) + ". hamle " + shapes[run.memory[step]].move + ".";
+  const names = run.memory.map((type) => shapes[type].name.toLocaleLowerCase("tr")).join(", sonra ");
+  return "Önceki " + groupNames[run.memory.length] + ": " + names + ". " + (step + 1) + ". hamle " + shapes[run.memory[step]].move + ".";
 }
 
 /* Komut bekler; robot hamleyi engelin önünde yapar ve doğruluğu o an belli olur. */
@@ -352,7 +362,7 @@ function performCommand(obstacle) {
   const target = obstacle.parts[step];
   if (!input || target.chosen) return;
   const seconds = remaining(target);
-  if (seconds > moveLead[input]) return;
+  if (seconds > moveLead(input)) return;
   if (input !== run.memory[step]) {
     beginFall(needText(step));
     return;
@@ -405,11 +415,13 @@ function passPart(obstacle) {
   if (obstacle.done < needed) return;
   run.memory = obstacle.types;
   run.index++;
-  // İstenen hamle sayısı engelin parçasından fazlaysa ikinci parça hamleyle birlikte belirir.
+  // İstenen hamle sayısı engelin parçasından fazlaysa eksik parçalar hamleyle birlikte belirir.
   const next = run.obstacles[run.index];
-  if (next.parts.length < run.memory.length) next.parts.push({ ...part(null, next.distance + comboGap), number: next.number });
+  while (next.parts.length < run.memory.length) {
+    next.parts.push({ ...part(null, next.distance + next.parts.length * comboGap), number: next.number });
+  }
   if (first) {
-    run.feedback = { text: needed === 2 ? "İlk ikili hafızada" : "İlk engel hafızada", until: run.time + .9 };
+    run.feedback = { text: "İlk " + groupNames[needed] + " hafızada", until: run.time + .9 };
     soundEffect("seed");
   } else {
     run.combo++;
@@ -421,7 +433,7 @@ function passPart(obstacle) {
       best = run.score;
       storeSetting(bestKey, best);
     }
-    run.feedback = { text: (needed === 2 ? "İkili tamam!  +" : "Doğru hamle!  +") + points, until: run.time + .7 };
+    run.feedback = { text: [null, "Doğru hamle!  +", "İkili tamam!  +", "Üçlü tamam!  +"][needed] + points, until: run.time + .7 };
     soundEffect("correct");
     updateScore();
   }
@@ -430,7 +442,6 @@ function passPart(obstacle) {
 
 function step(delta) {
   run.time += delta;
-  run.slow += (comboSlow() - run.slow) * (1 - Math.exp(-delta * 10));
   run.distance += worldSpeed() * delta;
   let obstacle = run.obstacles[run.index];
   if (!obstacle.seen && obstacle.distance - run.distance < (width - runnerX - 35 * scale) / scale) {
@@ -438,7 +449,7 @@ function step(delta) {
     announce("Yaklaşan engel: " + obstacle.types.map((type) => shapes[type].name).join(", sonra "));
   }
   const opening = obstacle.parts[obstacle.done];
-  if (obstacle.number === 0 && !opening.chosen && remaining(opening) < moveLead[opening.original]) {
+  if (obstacle.number === 0 && !opening.chosen && remaining(opening) < moveLead(opening.original)) {
     opening.chosen = opening.original;
     opening.transformAt = run.time;
     animateMove(opening.chosen, remaining(opening));
@@ -455,7 +466,7 @@ function step(delta) {
     item.transformAt = run.time;
   }
   if (state !== "running") return;
-  if (run.index > 1 && run.obstacles[0].distance + comboGap < run.distance - 260) {
+  if (run.index > 1 && run.obstacles[0].distance + (maxStage - 1) * comboGap < run.distance - 260) {
     run.obstacles.shift();
     run.index--;
   }
@@ -575,8 +586,8 @@ function drawArrow(x, y, type, color) {
 const pendulum = { height: 190, length: 146, radius: 21 };
 
 /* Gülle önce koşucuya savrulur, o geri sıçrarken önünden geçip yukarıda asılı kalır. */
-function swingAngle(sinceArrival) {
-  const keys = [[-.42, 0], [-.1, -.82], [.2, 1.45], [.95, 1.45], [1.6, 0]];
+function swingAngle(sinceArrival, tempo) {
+  const keys = [[-.42, 0], [-.1, -.4 * tempo], [.2, 1.45], [.95, 1.45], [1.6, 0]];
   let i = 0;
   while (i < keys.length - 2 && sinceArrival > keys[i + 1][0]) i++;
   const t = clamp((sinceArrival - keys[i][0]) / (keys[i + 1][0] - keys[i][0]), 0, 1);
@@ -586,8 +597,8 @@ function swingAngle(sinceArrival) {
 function obstacleAngle(obstacle, time) {
   const idle = motionPreference.matches ? 0 : Math.sin(time * 2.6 + (obstacle.number ?? 0)) * .17;
   if (obstacle.chosen !== "back") return idle;
-  const caught = clamp((run.time - obstacle.transformAt) / .12, 0, 1);
-  return idle * (1 - caught) + swingAngle(-remaining(obstacle)) * caught;
+  const caught = clamp((run.time - obstacle.transformAt) / (.12 * moveTempo("back")), 0, 1);
+  return idle * (1 - caught) + swingAngle(-remaining(obstacle) / moveTempo("back"), moveTempo("back")) * caught;
 }
 
 function drawObstacle(type, x, opacity = 1, angle = 0) {
@@ -693,7 +704,7 @@ function draw() {
   drawTrack(groundStart, worldWidth, run?.distance ?? 0);
   for (const obstacle of display) {
     if ((obstacle.chosen || obstacle.gone) && !motionPreference.matches) {
-      const morph = clamp((run.time - obstacle.transformAt) / .16, 0, 1);
+      const morph = clamp((run.time - obstacle.transformAt) / (.16 * moveTempo("jump")), 0, 1);
       if (morph < 1) {
         if (obstacle.original && obstacle.original !== "dash") drawObstacle(obstacle.original, obstacle.x, 1 - morph, obstacleAngle(obstacle, time));
         line(obstacle.x - 12, -8 - morph * 91, obstacle.x + 91, -8 - morph * 91, "#e3ff8d", ink.line);

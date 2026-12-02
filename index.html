@@ -10,8 +10,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="stylesheet" href="style.css?v=5">
-  <script defer src="runner.js?v=9"></script>
-  <script defer src="game.js?v=17"></script>
+  <script defer src="runner.js?v=10"></script>
+  <script defer src="game.js?v=21"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -86,7 +86,7 @@
 
         <div class="overlay intro" id="intro">
           <h1>MIND<span>LAG</span><em>.</em></h1>
-          <p>Bir önceki ikiliyi hatırla. <strong>Hamlelerini aynı sırayla yap.</strong></p>
+          <p>Bir önceki engeli hatırla. <strong>Onun hamlesini yap.</strong></p>
           <button class="primary-button" id="start" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Koşuya başla</button>
           <div class="key-hint"><kbd>ENTER</kbd> ile başlat</div>
           <div class="swipe-guide"><span>Parkurda kaydır</span><span>← Geri sıçra · ↑ Zıpla · ↓ Kay · → Atıl</span></div>
@@ -150,11 +150,11 @@
       <form method="dialog"><button class="icon-button" aria-label="Kapat" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
     </div>
     <ol>
-      <li>Engeller ikişer gelir. İlk ikili otomatik geçilir. İki hamlesini sırasıyla aklında tut.</li>
-      <li>Bir ikiliyi geçer geçmez sıradaki ikili için iki komut verebilirsin. <strong>Önceki ikilinin</strong> hamlelerini aynı sırayla ver.</li>
-      <li>Verdiğin komutu değiştiremezsin. Robot her hamleyi engele varınca yapar.</li>
+      <li>İlk engel otomatik geçilir. Hamlesini aklında tut.</li>
+      <li>Bir engeli geçer geçmez sıradaki engel için komut verebilirsin. <strong>Önceki engelin</strong> hamlesini seç. Verdiğin komutu değiştiremezsin.</li>
+      <li>10 engel geçince <strong>ikililer</strong>, 10 engel daha geçince <strong>üçlüler</strong> başlar. Önceki engelde kaç parça gördüysen o kadar hamleyi aynı sırayla ver.</li>
     </ol>
-    <p class="dialog-example">Örneğin ilk ikili duvar ve sarkan blok, ikincisi boşluk ve gülleyse ikinci ikilide <strong>zıpla, kay</strong>. Üçüncü ikilide <strong>atıl, geri sıçra</strong>.</p>
+    <p class="dialog-example">Örneğin ilk engel alçak duvar, ikinci engel sarkan bir bloksa ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.</p>
     <p class="dialog-swipe">Dokunmatik ekranda parkurun üzerinde sola, yukarı, aşağı veya sağa kaydır.</p>
     <p class="dialog-keys">
       <kbd aria-label="Sol ok"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></kbd> geri sıçra

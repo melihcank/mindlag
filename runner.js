@@ -41,21 +41,21 @@ function createRunner(ctx, motionPreference, kind = "robot") {
       return { type: "knock", u: t, w: ease(t / .06), lift: bounce, offset: -66 * easeOut(t / .55), spin: 0 };
     }
     if (!move || time >= move.end) return still;
-    const { type, at, start, arrive, end } = move;
+    const { type, at, start, arrive, end, tempo = 1 } = move;
     if (time < start) return { ...still, type: "crouch", w: ease((time - at) / .1) * .7 };
     const u = clamp((time - start) / (end - start), 0, 1);
     const arc = 4 * u * (1 - u);
     if (type === "jump") return { type, u, w: 1, lift: 74 * arc ** .7, offset: 8 * arc, spin: 0 };
     if (type === "slide") {
-      const w = Math.min(ease((time - start) / .11), ease((end - time) / .16));
+      const w = Math.min(ease((time - start) / (.11 * tempo)), ease((end - time) / (.16 * tempo)));
       return { type, u, w, lift: 0, offset: 14 * w, spin: 0 };
     }
-    if (type === "dash") return { type, u, w: ease((end - time) / .1), lift: 22 * arc ** .55, offset: 46 * arc ** .8, spin: 0 };
-    const landAt = Math.max(arrive + .06, start + .4);
+    if (type === "dash") return { type, u, w: ease((end - time) / (.1 * tempo)), lift: 22 * arc ** .55, offset: 46 * arc ** .8, spin: 0 };
+    const landAt = Math.max(arrive + .06 * tempo, start + .4 * tempo);
     const f = clamp((time - start) / (landAt - start), 0, 1);
-    const home = ease((time - landAt - .05) / (end - landAt - .05));
+    const home = ease((time - landAt - .05 * tempo) / (end - landAt - .05 * tempo));
     return {
-      type, u: f, w: f < 1 ? 1 : 1 - ease((time - landAt) / .18),
+      type, u: f, w: f < 1 ? 1 : 1 - ease((time - landAt) / (.18 * tempo)),
       lift: 44 * Math.sin(Math.PI * f) ** .85, offset: -92 * easeOut(f) * (1 - home),
       spin: calm() || f >= 1 ? 0 : -TURN * mix(f, ease(f), .7)
     };
@@ -578,7 +578,7 @@ function createRunner(ctx, motionPreference, kind = "robot") {
     if (action !== lastAction) { from = shown; fadeAt = time; lastAction = action; }
     const t = timeline(movement, fall, time);
     let target = { ...figure.pose(t, base), lift: t.lift, offset: t.offset, spin: t.spin };
-    const fade = clamp((time - fadeAt) / .1, 0, 1);
+    const fade = clamp((time - fadeAt) / (.1 * (movement?.tempo ?? 1)), 0, 1);
     if (from && fade < 1) {
       // Takla bitmeden gelen yeni hamlede tam tur geriye sarılmasın.
       const spin = Math.abs(from.spin) > Math.PI ? from.spin - Math.sign(from.spin) * TURN : from.spin;
