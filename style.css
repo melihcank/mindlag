@@ -17,6 +17,7 @@
   --jump: #c39aff;
   --slide: #ff8bcf;
   --dash: #70ebeb;
+  --back: #ffb35c;
   --measure: "Cascadia Code", "Consolas", monospace;
   font: 16px/1.45 "Segoe UI", system-ui, sans-serif;
   background: var(--page);
@@ -108,16 +109,13 @@ kbd .icon { width: 15px; height: 15px; }
 .results strong { color: var(--acid); font: 700 1.24rem var(--measure); }
 .run-cue { position: absolute; z-index: 1; top: 23px; left: 50%; display: grid; justify-items: center; gap: 7px; width: max-content; max-width: calc(100% - 50px); transform: translateX(-50%); text-align: center; }
 .run-cue > span { padding: 6px 13px; border: 1px solid #624882; border-radius: 6px; background: #180e25ed; color: #eee0ff; font-size: .85rem; font-weight: 750; }
-.run-cue[data-active="true"] { top: var(--cue-y); left: var(--cue-x); gap: 4px; }
-.run-cue[data-active="true"] > span { border-color: #adca46; color: var(--acid); }
-.timing { width: 64px; height: 3px; overflow: hidden; background: #483455; }
-.timing > span { display: block; width: 100%; height: 100%; transform-origin: left; background: var(--acid); }
 .no-script { position: absolute; z-index: 2; bottom: 5%; background: #140d22; padding: 8px 14px; }
 
-.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-top: 12px; }
+.controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin-top: 12px; }
 .move { --move-color: var(--jump); display: flex; min-width: 0; min-height: 75px; align-items: center; gap: 12px; padding: 10px 13px; text-align: left; background: #15101f; border: 1px solid var(--edge); border-radius: 10px; transition: background .16s, border-color .16s; touch-action: manipulation; }
 .slide { --move-color: var(--slide); }
 .dash { --move-color: var(--dash); }
+.back { --move-color: var(--back); }
 .move:hover, .move.is-pressed { background: color-mix(in srgb, var(--move-color) 12%, #15101f); border-color: color-mix(in srgb, var(--move-color) 64%, var(--edge)); }
 .move-icon { flex: none; display: grid; width: 38px; height: 38px; place-items: center; border-radius: 8px; color: var(--move-color); background: color-mix(in srgb, var(--move-color) 13%, #181021); }
 .move-copy { display: grid; align-content: center; gap: 2px; min-width: 0; }
@@ -177,7 +175,7 @@ dialog li::marker { color: var(--acid); font-family: var(--measure); }
   .stat .icon { width: 15px; height: 15px; }
   .pause-control { width: 31px; height: 31px; }
   .arena::before { background-position: 60% center; }
-  .intro { transform: translateY(-17%); }
+  .intro { transform: translateY(-23%); }
   .intro h1 { font-size: clamp(2.55rem, 13cqw, 4.5rem); }
   .intro p { max-width: 30ch; margin: 15px 0 19px; }
   .primary-button { min-height: 45px; }

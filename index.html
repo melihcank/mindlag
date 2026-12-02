@@ -9,8 +9,9 @@
   <title>MINDLAG — Refleks ve hafıza parkuru</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer src="game.js?v=3"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script defer src="runner.js?v=9"></script>
+  <script defer src="game.js?v=17"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -29,6 +30,8 @@
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3"/></symbol>
     <symbol id="i-jump" viewBox="0 0 24 24"><path d="M3 19h6v-5h4V9h8m-5-5h5v5m0-5-7 7"/></symbol>
     <symbol id="i-slide" viewBox="0 0 24 24"><path d="M3 6h18M6 10v4h10m-3-3 3 3-3 3m-8 3h14"/></symbol>
     <symbol id="i-dash" viewBox="0 0 24 24"><path d="M3 7h10m-7 5h10M3 17h10m3-10 5 5-5 5"/></symbol>
@@ -83,15 +86,14 @@
 
         <div class="overlay intro" id="intro">
           <h1>MIND<span>LAG</span><em>.</em></h1>
-          <p>Bir önceki engeli hatırla. <strong>Onun hamlesini yap.</strong></p>
+          <p>Bir önceki ikiliyi hatırla. <strong>Hamlelerini aynı sırayla yap.</strong></p>
           <button class="primary-button" id="start" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Koşuya başla</button>
           <div class="key-hint"><kbd>ENTER</kbd> ile başlat</div>
-          <div class="swipe-guide"><span>Parkurda kaydır</span><span>↑ Zıpla · ↓ Kay · → Atıl</span></div>
+          <div class="swipe-guide"><span>Parkurda kaydır</span><span>← Geri sıçra · ↑ Zıpla · ↓ Kay · → Atıl</span></div>
         </div>
 
         <div class="run-cue" id="cue" hidden>
           <span id="cue-text"></span>
-          <div class="timing" id="timing" hidden><span id="timing-fill"></span></div>
         </div>
         <div class="overlay state-overlay" id="paused" hidden>
           <h2>Duraklatıldı</h2>
@@ -114,6 +116,11 @@
     </section>
 
     <section class="controls" aria-label="Hamleler">
+      <button class="move back" data-move="back" type="button" aria-keyshortcuts="ArrowLeft A">
+        <span class="move-icon"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></span>
+        <span class="move-copy"><strong>Geri sıçra</strong><span>Sallanan gülle</span></span>
+        <kbd aria-label="Sol ok"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></kbd>
+      </button>
       <button class="move jump" data-move="jump" type="button" aria-keyshortcuts="ArrowUp Space W">
         <span class="move-icon"><svg class="icon" aria-hidden="true"><use href="#i-jump"/></svg></span>
         <span class="move-copy"><strong>Zıpla</strong><span>Alçak duvar</span></span>
@@ -143,13 +150,14 @@
       <form method="dialog"><button class="icon-button" aria-label="Kapat" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
     </div>
     <ol>
-      <li>İlk engel otomatik geçilir. Gerektirdiği hamleyi aklında tut.</li>
-      <li><strong>Şimdi!</strong> yazısını görünce önceki engelin hamlesini yap.</li>
-      <li>Geçtiğin engelin ilk şeklini hatırla. Bir sonraki hamleni o belirler.</li>
+      <li>Engeller ikişer gelir. İlk ikili otomatik geçilir. İki hamlesini sırasıyla aklında tut.</li>
+      <li>Bir ikiliyi geçer geçmez sıradaki ikili için iki komut verebilirsin. <strong>Önceki ikilinin</strong> hamlelerini aynı sırayla ver.</li>
+      <li>Verdiğin komutu değiştiremezsin. Robot her hamleyi engele varınca yapar.</li>
     </ol>
-    <p class="dialog-example">Örneğin ilk engel alçak duvar, ikinci engel sarkan bir bloksa ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.</p>
-    <p class="dialog-swipe">Dokunmatik ekranda parkurun üzerinde yukarı, aşağı veya sağa kaydır.</p>
+    <p class="dialog-example">Örneğin ilk ikili duvar ve sarkan blok, ikincisi boşluk ve gülleyse ikinci ikilide <strong>zıpla, kay</strong>. Üçüncü ikilide <strong>atıl, geri sıçra</strong>.</p>
+    <p class="dialog-swipe">Dokunmatik ekranda parkurun üzerinde sola, yukarı, aşağı veya sağa kaydır.</p>
     <p class="dialog-keys">
+      <kbd aria-label="Sol ok"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></kbd> geri sıçra
       <kbd aria-label="Yukarı ok"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></kbd> zıpla
       <kbd aria-label="Aşağı ok"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></kbd> kay
       <kbd aria-label="Sağ ok"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></kbd> atıl
