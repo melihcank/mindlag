@@ -31,6 +31,8 @@ if (theme) {
     Object.assign(shapes[type], look);
   }
   ui.result.querySelector("h2").textContent = "SİSTEM DURDU";
+  // Oyun verisi monitörde görünen ekranın parçasıdır: sağ üstte durur, ekranla birlikte kapanır.
+  ui.lives.before(document.querySelector(".stats"));
   ui.instructions.querySelector(".dialog-example").innerHTML =
     "Bilgisayar donuyor ve komutları bir adım geç işliyor. Örneğin ilk engel hata penceresi, ikinci engel sarkan menüyse ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.";
 }
@@ -109,6 +111,7 @@ function soundEffect(effect) {
     seed: [[0, 320, 420, .09], [.075, 490, 535, .12]],
     correct: [[0, 505, 615, .09], [.065, 690, 760, .12]],
     fail: [[0, 170, 80, .25]],
+    off: [[0, 900, 60, .4]],
     start: [[0, 210, 340, .13], [.1, 345, 440, .14]]
   };
   for (const [delay, start, end, duration] of notes[effect]) {
@@ -149,6 +152,15 @@ function updateScore() {
 function updateLives() {
   ui.lives.setAttribute("aria-label", run.lives + " hak kaldı");
   [...ui.lives.children].forEach((icon, index) => icon.classList.toggle("is-lost", index >= run.lives));
+}
+
+/* Tüplü ekranın açılma ("on"), kapanma ("off") ve mavi ekran ("blue") hareketi */
+function screenEffect(name) {
+  if (!theme) return;
+  ui.arena.classList.remove("fx-on", "fx-off", "fx-blue");
+  if (!name || motionPreference.matches) return;
+  void ui.arena.offsetWidth; // aynı hareket art arda da baştan başlasın
+  ui.arena.classList.add("fx-" + name);
 }
 
 function setState(next) {
@@ -239,6 +251,7 @@ function start() {
   updateScore();
   updateLives();
   setState("running");
+  screenEffect("on");
   hint(firstHint);
   announce("Koşu başladı. " + firstHint);
   ui.arena.focus({ preventScroll: true });
@@ -322,7 +335,15 @@ function stepFall(delta) {
     burst(runnerX / scale + 12, fall.kind === "drop" ? 4 : 44, shapes[fall.target.original].color, 20);
   } else if (run.time - fall.hitAt > .85) {
     if (run.lives > 0) respawn();
-    else finish(fall.message);
+    else if (!theme || motionPreference.matches) finish(fall.message);
+    else if (!fall.offAt) {
+      fall.offAt = run.time;
+      screenEffect("off");
+      soundEffect("off");
+    } else if (run.time - fall.offAt > .68) {
+      finish(fall.message);
+      screenEffect("blue");
+    }
   }
 }
 
@@ -538,12 +559,12 @@ function step(delta) {
 }
 
 function fitCanvas() {
-  const rect = ui.track.getBoundingClientRect();
   const ratio = Math.min(2, window.devicePixelRatio || 1);
-  width = rect.width;
-  height = rect.height;
+  // Açılma ve kapanma hareketi ekranı küçültür; ölçü bundan etkilenmesin.
+  width = ui.track.clientWidth;
+  height = ui.track.clientHeight;
   scale = clamp(Math.min(width / 850, height / 390), .51, 1.14);
-  floorY = height * (height < 335 ? .82 : .81);
+  floorY = theme ? height - theme.floorDepth * scale : height * (height < 335 ? .82 : .81);
   runnerX = width * (width < 560 ? .21 : .185);
   ui.track.width = Math.round(width * ratio);
   ui.track.height = Math.round(height * ratio);
@@ -762,6 +783,8 @@ function draw() {
   if (run) drawParticles();
   theme?.front(worldWidth, depth);
   ctx.restore();
+  const sinceHit = run?.fall?.hitAt != null ? run.time - run.fall.hitAt : 1;
+  if (theme && sinceHit < .32 && !motionPreference.matches) theme.shake(ui.track, 1 - sinceHit / .32, run.time);
   if (run?.flash && !motionPreference.matches) {
     const opacity = clamp(1 - (run.time - run.flash.at) / .16, 0, 1);
     if (opacity > 0) {
@@ -874,4 +897,5 @@ updateSoundButton();
 updateFullscreen();
 animateRunner(0);
 new ResizeObserver(fitCanvas).observe(ui.track);
+screenEffect("on");
 requestAnimationFrame(frame);

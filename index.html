@@ -16,12 +16,12 @@
       document.querySelector('meta[name="theme-color"]').content = "#c4c7cb";
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=12">
-  <link rel="stylesheet" href="desktop.css?v=4">
+  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="desktop.css?v=9">
   <script defer src="runner.js?v=11"></script>
   <script defer src="scene.js?v=4"></script>
-  <script defer src="desktop.js?v=1"></script>
-  <script defer src="game.js?v=29"></script>
+  <script defer src="desktop.js?v=5"></script>
+  <script defer src="game.js?v=33"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -44,6 +44,12 @@
     <symbol id="i-life" viewBox="0 0 30 25"><rect x="2.5" y="2.5" width="25" height="20" rx="5"/><path class="alive" d="M11 10v5m8-5v5"/><path class="lost" d="m9 10 4 5m0-5-4 5m8-5 4 5m0-5-4 5"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2 5m-3-2v-5h5"/></symbol>
+  </svg>
+
+  <!-- Tüplü ekranın bombeli kenarları: geniş ve dik ekran için iki kesim -->
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <clipPath id="tube-wide" clipPathUnits="objectBoundingBox"><path d="M.034 .012Q.5 -.012 .966 .012Q.991 .014 .994 .062Q1.006 .5 .994 .938Q.991 .986 .966 .988Q.5 1.012 .034 .988Q.009 .986 .006 .938Q-.006 .5 .006 .062Q.009 .014 .034 .012Z"/></clipPath>
+    <clipPath id="tube-tall" clipPathUnits="objectBoundingBox"><path d="M.075 .007Q.5 -.007 .925 .007Q.98 .009 .985 .04Q1.015 .5 .985 .96Q.98 .991 .925 .993Q.5 1.007 .075 .993Q.02 .991 .015 .96Q-.015 .5 .015 .04Q.02 .009 .075 .007Z"/></clipPath>
   </svg>
 
   <header class="site-header">
@@ -85,6 +91,7 @@
         </div>
       </div>
 
+      <div class="tube">
       <div class="arena" id="arena" data-state="ready">
         <canvas id="track" aria-hidden="true"></canvas>
         <div class="arena-corner top-left"></div><div class="arena-corner top-right"></div>
@@ -121,6 +128,7 @@
           <div class="key-hint"><kbd>R</kbd> ile yeniden başlat</div>
         </div>
         <noscript><p class="no-script">Oynamak için JavaScript’i etkinleştir.</p></noscript>
+      </div>
       </div>
     </section>
   </main>

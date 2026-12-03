@@ -38,15 +38,90 @@
 .theme-desktop .primary-button { font-weight: 700; outline: 1px dotted #0f1115; outline-offset: -8px; }
 .theme-desktop button:focus-visible { outline: 2px dotted #0f1115; outline-offset: -7px; }
 
-.theme-desktop .console { border: 2px solid #0f1115; border-radius: 0; background: #c4c7cb; box-shadow: var(--raised); padding: 5px; }
-.theme-desktop .hud { border: 0; min-height: 56px; }
-.theme-desktop .stat { border-color: #868b92; }
-.theme-desktop .stat .icon, .theme-desktop .stat:nth-child(n) .icon { color: #1b3fb5; }
-.theme-desktop .stats dd { color: #0f1115; }
-.theme-desktop .arena { background: #0f767a; box-shadow: inset 0 0 0 2px #0f1115; }
-.theme-desktop .arena-corner, .theme-desktop .arena[data-state="ready"]::after { display: none; }
-/* Eski ekranın tarama çizgileri */
-.theme-desktop .arena::before { position: absolute; inset: 0; z-index: 1; content: ""; pointer-events: none; background: repeating-linear-gradient(0deg, #00000017 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 62%, #00000052); }
+/* Monitör kasası: ekran üstte, göstergeler ve düğmeler altındaki çenede */
+.theme-desktop .console {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  padding: 24px 26px 0;
+  border: 2px solid #0f1115;
+  border-radius: 26px 26px 34px 34px;
+  background: linear-gradient(180deg, #e9dfc4, #d6caab 55%, #bfb290);
+  box-shadow: inset 3px 3px 0 #fbf5e2, inset -4px -5px 0 #a3977a, 0 10px 0 -2px #00000040;
+}
+.theme-desktop .tube {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  padding: 10px;
+  background: #0c0d0f;
+  clip-path: url(#tube-wide);
+}
+.theme-desktop .arena { height: clamp(390px, 66vh, 690px); background: #0f767a; clip-path: url(#tube-wide); }
+.theme-desktop .arena-corner { display: none; }
+/* Eski ekranın tarama çizgileri ve kavisli camın kenar gölgesi */
+.theme-desktop .arena::before { position: absolute; inset: 0; z-index: 2; content: ""; pointer-events: none; background: repeating-linear-gradient(0deg, #00000017 0 1px, transparent 1px 3px), radial-gradient(ellipse 72% 72% at center, transparent 70%, #0000006b); box-shadow: inset 0 0 46px #00000073; }
+.theme-desktop .arena[data-state="ready"]::after { display: none; }
+/* Cam yansıması: görüntüyle birlikte kapanmaz, camın üstünde kalır */
+.theme-desktop .tube::after {
+  position: absolute;
+  inset: 10px;
+  z-index: 3;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 62% 40% at 24% -4%, #ffffff2b, #ffffff0d 55%, transparent 72%),
+    linear-gradient(118deg, transparent 9%, #ffffff15 9.4%, #ffffff0a 19%, transparent 19.4%, transparent 22%, #ffffff12 22.4%, transparent 27%);
+  clip-path: url(#tube-wide);
+}
+
+/* Kasanın çenesinde yalnızca marka, güç ışığı ve düğmeler var */
+.theme-desktop .hud { display: grid; grid-template-columns: 1fr auto 1fr; order: 2; min-height: 58px; padding: 0 8px; border: 0; }
+.theme-desktop .hud::before { grid-column: 2; content: "LAGTRON"; color: #7c7259; font-size: 1.05rem; font-weight: 700; letter-spacing: .12em; text-shadow: 1px 1px 0 #f3ead2; }
+.theme-desktop .hud-controls { grid-column: 3; justify-self: end; align-items: center; gap: 9px; }
+/* Güç ışığı: oyunda yeşil, duraklatınca turuncu */
+.theme-desktop .hud-controls::before { width: 13px; height: 8px; border: 2px solid #0f1115; background: #62ff83; content: ""; }
+.theme-desktop .console:has(.arena[data-state="paused"]) .hud-controls::before { background: #ffb02e; }
+.theme-desktop .console:has(.arena[data-state="ended"]) .hud-controls::before { background: #6b6350; }
+.theme-desktop .hud .icon-button { border-radius: 5px; background: #d9cdae; box-shadow: inset 2px 2px 0 #fbf5e2, inset -2px -2px 0 #a3977a; }
+
+/* Skor, kombo ve hız: oyun ekranının sağ üstünde küçük bir sistem penceresi */
+.theme-desktop .arena .stats {
+  position: absolute;
+  z-index: 1;
+  top: 27px;
+  right: 36px;
+  gap: 16px;
+  padding: 5px 12px;
+  border: 2px solid #0f1115;
+  background: #c4c7cb;
+  box-shadow: var(--raised), 4px 4px 0 #0000004d;
+  pointer-events: none;
+}
+.theme-desktop .arena[data-state="ready"] .stats { display: none; }
+.theme-desktop .arena .stat, .theme-desktop .arena .stat:first-child { display: flex; align-items: baseline; gap: 7px; min-width: 0; padding: 0; border: 0; }
+.theme-desktop .arena .stat .icon { display: none; }
+.theme-desktop .arena .stats dt { color: #3a3f46; }
+.theme-desktop .arena .stats dd { margin: 0; color: #0f1115; }
+
+/* Tüpün açılması: ince çizgiden görüntüye */
+.theme-desktop .arena.fx-on { animation: tube-on .62s cubic-bezier(.2, .8, .2, 1) both; }
+.theme-desktop .arena.fx-off { animation: tube-off .6s cubic-bezier(.5, 0, .8, .4) both; }
+.theme-desktop .arena.fx-blue { animation: tube-on .42s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes tube-on {
+  0% { transform: scale(.02, .004); filter: brightness(3); }
+  28% { transform: scale(1, .006); filter: brightness(3); }
+  70% { transform: scale(1, 1.01); filter: brightness(1.35); }
+  100% { transform: none; filter: none; }
+}
+/* Kapanması: çizgiye, sonra noktaya iner */
+@keyframes tube-off {
+  0% { transform: none; filter: none; }
+  42% { transform: scale(1, .008); filter: brightness(2.6); }
+  58% { transform: scale(1, .008); filter: brightness(2.6); }
+  92% { transform: scale(.006, .008); filter: brightness(2.6); opacity: 1; }
+  100% { transform: scale(.004, .004); opacity: 0; }
+}
 
 /* Açılış: yanıt vermeyen bir pencere */
 .theme-desktop .intro {
@@ -75,6 +150,8 @@
 .theme-desktop .key-hint, .theme-desktop .swipe-guide { color: #3a3f46; }
 .theme-desktop kbd { border: 1px solid #0f1115; border-radius: 0; background: #efefec; color: #0f1115; }
 
+.theme-desktop .lives { top: 30px; left: 38px; }
+.theme-desktop .run-cue { top: 28px; }
 .theme-desktop .lives svg { fill: #0c1710; stroke: #efe6d0; filter: drop-shadow(0 0 0 #0f1115) drop-shadow(1px 1px 0 #0f1115) drop-shadow(-1px -1px 0 #0f1115); }
 .theme-desktop .lives .is-lost { stroke: #7d7666; }
 .theme-desktop #i-life .alive { stroke: #62ff83; }
@@ -97,17 +174,48 @@
 .theme-desktop dialog { border: 2px solid #0f1115; border-radius: 0; background: #c4c7cb; color: #0f1115; box-shadow: var(--raised); }
 .theme-desktop .dialog-example { border: 2px solid #868b92; border-radius: 0; background: #fff; color: #0f1115; }
 
+@media (max-width: 690px) {
+  .theme-desktop .console { padding: 13px 12px 0; border-radius: 18px 18px 24px 24px; }
+  .theme-desktop .tube { padding: 6px; }
+  .theme-desktop .tube::after { inset: 6px; }
+  .theme-desktop :is(.tube, .arena, .tube::after) { clip-path: url(#tube-tall); }
+  .theme-desktop .tube::after { clip-path: url(#tube-tall); }
+  .theme-desktop .hud { min-height: 52px; padding: 0 3px; }
+  .theme-desktop .hud-controls { gap: 6px; }
+  .theme-desktop .arena { height: clamp(360px, 72svh, 700px); }
+  .theme-desktop .arena .stats { top: 22px; right: 24px; flex-direction: column; align-items: stretch; gap: 1px; padding: 4px 8px; }
+  .theme-desktop .arena .stat, .theme-desktop .arena .stat:first-child { justify-content: space-between; gap: 10px; }
+}
 @media (max-width: 505px) {
   .theme-desktop .intro { padding: 42px 13px 14px; transform: translate(-9px, -27%); }
 }
+@media (max-width: 505px) {
+  .theme-desktop .run-cue { top: 104px; }
+  .theme-desktop .lives { top: 24px; left: 28px; }
+}
 @media (max-height: 720px) and (max-width: 505px) {
+  .theme-desktop .arena { height: clamp(290px, 68svh, 520px); }
   .theme-desktop .intro { transform: translate(-9px, -13%); padding-bottom: 8px; }
 }
 @media (max-height: 510px) and (orientation: landscape) {
   .theme-desktop .topbar { min-height: 44px; }
+  .theme-desktop .console { padding: 9px 14px 0; border-radius: 16px 16px 22px 22px; }
+  .theme-desktop .tube { padding: 6px; }
+  .theme-desktop .tube::after { inset: 6px; }
+  .theme-desktop :is(.tube, .arena) { clip-path: url(#tube-wide); }
+  .theme-desktop .tube::after { clip-path: url(#tube-wide); }
   .theme-desktop .hud { min-height: 40px; }
-  .theme-desktop .arena { height: clamp(150px, 64svh, 340px); }
+  .theme-desktop .arena { height: clamp(150px, 60svh, 340px); }
+  .theme-desktop .arena .stats { top: 18px; flex-direction: row; gap: 12px; padding: 3px 9px; }
+  .theme-desktop .run-cue { top: 54px; }
+  .theme-desktop .lives { top: 18px; }
   .theme-desktop .intro { padding: 33px 14px 8px; transform: translate(-9px, 0); }
   .theme-desktop .intro::before { padding: 2px 8px; }
   .theme-desktop .intro h1 { font-size: 1.7rem; }
 }
+
+/* Tam ekran: kasa ekranı kaplar, tüp kalan alanı doldurur */
+.theme-desktop.immersive .console { display: flex; border-radius: 0; padding: 8px 9px 0; }
+.theme-desktop.immersive .tube { flex: 1; }
+.theme-desktop.immersive .arena { height: auto; }
+.theme-desktop.immersive .hud { min-height: 50px; }

@@ -195,26 +195,49 @@ function createDesktopTheme(ctx, motionPreference) {
     rect(x + 2, y + 2, 10, 10, ["#ffd966", "#ffd966", "#4f7cf0", "#62c08a", "#e0688a"][turn]);
   }
 
-  /* Robotun önünde kalan bölüm: çubuktan düşen robot monitörün içine girip kaybolur. */
+  /* Ekranın kavisli alt kenarına taşan pay. Kasa artık ekranın dışında, CSS ile çizilir. */
   function front(worldWidth, depth) {
     if (depth <= TASK) return;
-    rect(0, TASK, worldWidth, depth - TASK, "#cfc4a8");
-    rect(0, TASK, worldWidth, 3, G.ink);
-    rect(0, TASK + 3, worldWidth, 5, "#8f866f");
-    rect(0, TASK + 8, worldWidth, 3, "#efe6d0");
-    const y = TASK + (depth - TASK) / 2 + 4;
-    if (depth - TASK < 26) return;
-    const size = Math.min(17, (depth - TASK) * .34);
-    label("LAGTRON", worldWidth / 2, y, size, "#6d6552", "center");
-    rect(worldWidth * .86, y - 3.5, 12, 7, G.ink);
-    rect(worldWidth * .86 + 2, y - 1.5, 8, 3, "#62ff83");
-    for (let k = 0; k < 6; k++) rect(worldWidth * .08 + k * 9, y - 7, 4, 14, "#a89d82");
-    if (depth - TASK > 100) {
-      for (let k = 0; k < 3; k++) {
-        rect(worldWidth * .62 + k * 44, y + 26, 30, 12, G.ink);
-        rect(worldWidth * .62 + k * 44 + 2, y + 28, 26, 8, "#e4dac0");
-      }
+    rect(0, TASK, worldWidth, depth - TASK, "#aeb2b7");
+    rect(0, TASK, worldWidth, 2, G.mid);
+  }
+
+  /* ---------- Çarpma: dalgalanma ve renk ayrışması ---------- */
+  const copy = document.createElement("canvas");
+  const tint = document.createElement("canvas");
+
+  function shake(canvas, strength, time) {
+    const { width, height } = canvas;
+    for (const layer of [copy, tint]) {
+      if (layer.width !== width || layer.height !== height) { layer.width = width; layer.height = height; }
     }
+    const source = copy.getContext("2d");
+    source.globalCompositeOperation = "copy";
+    source.drawImage(canvas, 0, 0);
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const slice = Math.max(3, Math.round(height / 130));
+    const reach = width * .016 * strength;
+    for (let y = 0; y < height; y += slice) {
+      const shift = Math.sin(y * .022 + time * 46) * reach + Math.sin(y * .083 - time * 71) * reach * .4;
+      ctx.drawImage(copy, 0, y, width, slice, shift, y, width, slice);
+    }
+    // Kırmızı bir yana, camgöbeği öbür yana kayar; toplamları asıl görüntüyü verir.
+    source.drawImage(canvas, 0, 0);
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, width, height);
+    const paint = tint.getContext("2d");
+    for (const [color, side] of [["#ff0000", -1], ["#00ffff", 1]]) {
+      paint.globalCompositeOperation = "copy";
+      paint.drawImage(copy, 0, 0);
+      paint.globalCompositeOperation = "multiply";
+      paint.fillStyle = color;
+      paint.fillRect(0, 0, width, height);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(tint, side * width * .007 * strength, 0);
+    }
+    ctx.restore();
   }
 
   /* ---------- Engeller ---------- */
@@ -304,5 +327,5 @@ function createDesktopTheme(ctx, motionPreference) {
     else hourglass(w, angle, pivot, length);
   }
 
-  return { backdrop, track, front, obstacle };
+  return { backdrop, track, front, obstacle, shake, floorDepth: TASK + 10 };
 }

@@ -69,6 +69,7 @@ main.shell { padding-block: 29px 16px; }
 .hud-controls { display: flex; flex: none; gap: 6px; }
 
 .arena { position: relative; isolation: isolate; display: grid; place-items: center; height: clamp(430px, 72vh, 720px); overflow: hidden; container-type: inline-size; background: linear-gradient(180deg, #100819, #1d1033 45%, #41235f 81%); }
+.tube { display: contents; }
 .arena:focus-visible { outline: none; }
 .arena[data-state="running"] { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #track { position: absolute; inset: 0; width: 100%; height: 100%; }
