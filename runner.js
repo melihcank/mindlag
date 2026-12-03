@@ -201,7 +201,21 @@ function createRunner(ctx, motionPreference, kind = "robot", skin = {}) {
 
     function idle(time) {
       const b = calm() ? 0 : Math.sin(time * 2.6);
-      return P(17.5 + b * .6, 1, b * 2, 7, 17.5 + b * .6, 0, -6, 17.5 + b * .6, 0, 8, 10 + b, -8, 10 - b, 1 + b * .018);
+      return P(18.6 + b * .5, 0, b * 2, 6.4, 18.6 + b * .5, 0, -6.4, 18.6 + b * .5, 0, 13, 9 + b, -13, 9 + b, 1 + b * .018);
+    }
+
+    /* Anlatım hareketleri: el sallama, düşünme, işaret etme, konuşma, sersemleme, sevinme */
+    function mood(type, time) {
+      const wave = (speed) => (calm() ? 0 : Math.sin(time * speed));
+      const stand = (lean, head, gnx, gny, gfx, gfy, h = 18.6, sq = 1) => P(h, lean, head, 6.4, h, 0, -6.4, h, 0, gnx, gny, gfx, gfy, sq);
+      if (type === "wave") return stand(-2, -5 + wave(3) * 3, 25 + wave(11) * 4.5, -15 - Math.abs(wave(5.5)) * 2, -13, 9);
+      if (type === "think") return stand(-3, -10 + wave(2) * 3, 18 + wave(17) * 2, -24 + wave(17) * 2, -13, 7);
+      if (type === "point") return stand(-3, -6 + wave(2.6) * 2, 13, 9, -27 - Math.max(0, wave(6)) * 4, -5);
+      if (type === "show") return stand(3, 5 + wave(2.6) * 2, 27 + Math.max(0, wave(6)) * 3, -5, -13, 9);
+      if (type === "dizzy") return stand(wave(5) * 8, wave(5.6) * 14, 14 + wave(4) * 3, 10, -14 + wave(4) * 3, 10, 17, .96);
+      if (type === "cheer") return stand(0, wave(7) * 5, 21 + wave(14) * 2, -17, -21 - wave(14) * 2, -17, 18.6, 1 + Math.abs(wave(7)) * .05);
+      if (type === "peek") return stand(0, wave(2.4) * 6, 13, 9, -13, 9);
+      return stand(wave(2.2) * 2, wave(3.1) * 4, 17 + wave(4.2) * 2, 2 - Math.max(0, wave(4.2)) * 7, -16 - wave(3.4) * 2, 4 - Math.max(0, -wave(3.4)) * 4);
     }
 
     function pose(t, base) {
@@ -216,25 +230,27 @@ function createRunner(ctx, motionPreference, kind = "robot", skin = {}) {
       return blend(base, goal, t.w);
     }
 
-    function joints(p, put) {
+    /* front: 0 yandan, 1 önden. Bacaklar ve kollar iki yana açılır, ayaklar dışa bakar. */
+    function joints(p, put, front = 0) {
       const up = (o, length, a) => [o[0] + Math.sin(a * RAD) * length, o[1] - Math.cos(a * RAD) * length];
       const hip = [0, -p.h];
       const chest = up(hip, 13, p.lean);
       const head = up(chest, 18, mix(p.lean, p.head, .12));
       const foot = (x, y, a, side) => {
         const at = [hip[0] + x, hip[1] + y - 3.4];
-        const root = [hip[0] + side * 2.6, hip[1] + 1];
-        const dir = [Math.cos(a * RAD), -Math.sin(a * RAD)];
+        const root = [hip[0] + side * mix(2.6, 4.2, front), hip[1] + 1];
+        const dir = [Math.cos(a * RAD) * mix(1, side * .55, front), -Math.sin(a * RAD)];
         return {
-          leg: hose(put(root), put(bend(root, at, 23, 1)), put(at), 2.2),
+          leg: hose(put(root), put(bend(root, at, mix(23, 14.9, front), mix(1, side, front))), put(at), 2.2),
           shoe: cap(put([at[0] - dir[0] * 2.4, at[1] - dir[1] * 2.4]), put([at[0] + dir[0] * 6, at[1] + dir[1] * 6 + .6]), 3.9, 3.2)
         };
       };
       const arm = (x, y, side) => {
         const root = up(chest, -2.5, p.lean);
-        root[0] += side * 2;
+        root[0] += side * mix(2, 7, front);
         const at = [chest[0] + x, chest[1] + y];
-        return { arm: hose(put(root), put(bend(root, at, 21, -1)), put(at), 1.9), hand: cap(put(at), put(at), 4) };
+        const out = side * clamp((at[1] - root[1]) / 8, -1, 1); // önden dirsek hep dışa kırılır
+        return { arm: hose(put(root), put(bend(root, at, mix(21, 19, front), mix(-1, out, front))), put(at), 1.9), hand: cap(put(at), put(at), 4) };
       };
       return { hip, chest, head, fn: foot(p.fnx, p.fny, p.fna, 1), ff: foot(p.ffx, p.ffy, p.ffa, -1), an: arm(p.gnx, p.gny, 1), af: arm(p.gfx, p.gfy, -1) };
     }
@@ -244,7 +260,7 @@ function createRunner(ctx, motionPreference, kind = "robot", skin = {}) {
       return put([head[0] + x * c - y * s, head[1] + x * s + y * c]);
     };
 
-    function face(at, t, p, time, cheer) {
+    function face(at, t, p, time, cheer, mood, look = 0, front = 0) {
       const eye = (x, draw) => draw(x);
       ctx.strokeStyle = ctx.fillStyle = EYE;
       ctx.lineWidth = 2.5;
@@ -256,9 +272,9 @@ function createRunner(ctx, motionPreference, kind = "robot", skin = {}) {
       };
       const oval = (x, y, rx, ry) => paint(cap(at(x, y - ry + rx), at(x, y + ry - rx), rx), EYE);
       const blink = !calm() && frac(time / 2.7) < .05;
-      for (const x of [-2.5, 7]) {
+      for (const x of [mix(-2.5, -4.75, front) + look * mix(4.6, 2.6, front), mix(7, 4.75, front) + look * mix(4.6, 2.6, front)]) {
         eye(x, () => {
-          if (t.type === "knock" || t.type === "drop") {
+          if (t.type === "knock" || t.type === "drop" || mood === "dizzy") {
             ctx.strokeStyle = skin.cross ?? "#ff83cd";
             stroke([x - 2.6, -3], [x + 2.6, 3]); stroke([x + 2.6, -3], [x - 2.6, 3]);
           } else if (t.type === "back" && t.u < 1) oval(x, 0, 3.1, 3.1);
@@ -273,20 +289,21 @@ function createRunner(ctx, motionPreference, kind = "robot", skin = {}) {
 
     return {
       center: [0, -24], antenna,
-      run, idle, pose,
+      run, idle, mood, pose,
       reset: () => antenna.reset(),
-      secondary(p, put, dt, time, moving) {
-        const j = joints(p, put);
+      secondary(p, put, dt, time, moving, front = 0) {
+        const j = joints(p, put, front);
         const top = local(j.head, p.head, put);
-        const anchor = top(-6, -13);
-        const tip = top(-6, -23);
+        const side = mix(-6, 0, front);
+        const anchor = top(side, -13);
+        const tip = top(side, -23);
         const d = Math.hypot(tip[0] - anchor[0], tip[1] - anchor[1]) || 1;
         const flat = p.lean > 72; // kayarken anten bloğa değmesin diye geriye yatar
         antenna.step(anchor, dt, { wind: moving ? -500 : 0, gravity: 0, stiff: flat ? 3200 : 900, rest: flat ? [-1, .25] : [(tip[0] - anchor[0]) / d, (tip[1] - anchor[1]) / d], floor: false });
       },
-      draw(p, put, x, { t, time, cheer, ghost }) {
+      draw(p, put, x, { t, time, cheer, ghost, mood, look, front = 0 }) {
         const at2 = (q) => { const s = put(q); return [s[0] + x, s[1]]; };
-        const j = joints(p, at2);
+        const j = joints(p, at2, front);
         const at = local(j.head, p.head, at2);
         const box = (w, h, cx = 0) => shape([at(cx - w, -h), at(cx + w, -h), at(cx + w, h), at(cx - w, h)], 3.5);
         const torso = cap(at2(j.hip), at2(j.chest), 6, 6.8);
@@ -294,8 +311,9 @@ function createRunner(ctx, motionPreference, kind = "robot", skin = {}) {
           for (const part of [torso, box(11.5, 8.5), j.fn.shoe, j.ff.shoe, j.fn.leg, j.ff.leg]) paint(part, ghost);
           return;
         }
-        group([j.af.arm, j.af.hand], NEON_DIM, BODY_FAR, 1);
-        group([j.ff.leg, j.ff.shoe], NEON_DIM, BODY_FAR, 1);
+        const facing = front > .5;
+        if (!facing) group([j.af.arm, j.af.hand], NEON_DIM, BODY_FAR, 1);
+        group([j.ff.leg, j.ff.shoe], facing ? NEON : NEON_DIM, facing ? BODY : BODY_FAR, 1);
         const wire = antenna.points();
         if (wire.length) {
           group(chainParts(wire, x, 1, .9), NEON, BODY, .9);
@@ -303,12 +321,13 @@ function createRunner(ctx, motionPreference, kind = "robot", skin = {}) {
           group([cap([x + tip.x, tip.y], [x + tip.x, tip.y], 3)], cheer ? "#ffffff" : TIP, BODY, 1);
         }
         group([torso], BODY, NEON, 1.9);
-        const light = at2([mix(j.hip[0], j.chest[0], .62) + 2, mix(j.hip[1], j.chest[1], .62)]);
+        const light = at2([mix(j.hip[0], j.chest[0], .62) + mix(2, 0, front), mix(j.hip[1], j.chest[1], .62)]);
         paint(cap(light, light, 2.1), EYE);
         group([j.fn.leg, j.fn.shoe], NEON, BODY, 1.1);
         group([box(12.5, 9.5)], NEON, BODY, 1.3);
-        paint(box(9.6, 6.6, .8), SCREEN);
-        face(at, t, p, time, cheer);
+        paint(box(9.6, 6.6, mix(.8, 0, front)), SCREEN);
+        face(at, t, p, time, cheer, mood, look, front);
+        if (facing) group([j.af.arm, j.af.hand], NEON, BODY, 1.2);
         group([j.an.arm, j.an.hand], NEON, BODY, 1.2);
       }
     };
@@ -570,24 +589,30 @@ function createRunner(ctx, motionPreference, kind = "robot", skin = {}) {
 
   /* ---------- Ortak akış ---------- */
   const figure = ({ robot, cat, shade }[kind] ?? robot)();
-  let phase = 0, shown = null, from = null, fadeAt = -9, lastAction = null, now = null;
+  let phase = 0, shown = null, from = null, fadeAt = -9, lastAction = null, now = null, look = 0, front = null;
 
-  function update(dt, { time, movement, fall, moving, pace, cheerAt = -9 }) {
+  function update(dt, { time, movement, fall, moving, pace, cheerAt = -9, mood = null }) {
     if (moving && !calm() && !(fall && fall.hitAt !== null)) phase += dt * (2.05 + pace * .42);
-    const base = { ...(moving ? figure.run(calm() ? .1 : phase) : figure.idle(time)), lift: 0, offset: 0, spin: 0 };
-    const action = fall ?? (movement && time < movement.end ? movement : null);
+    const acting = !moving && mood && figure.mood;
+    const base = { ...(moving ? figure.run(calm() ? .1 : phase) : acting ? figure.mood(mood, time) : figure.idle(time)), lift: 0, offset: 0, spin: 0 };
+    const action = fall ?? (movement && time < movement.end ? movement : moving ? null : mood ?? "idle");
     if (action !== lastAction) { from = shown; fadeAt = time; lastAction = action; }
     const t = timeline(movement, fall, time);
     let target = { ...figure.pose(t, base), lift: t.lift, offset: t.offset, spin: t.spin };
-    const fade = clamp((time - fadeAt) / (.1 * (movement?.tempo ?? 1)), 0, 1);
+    if (acting && mood === "cheer" && !calm()) target.lift += Math.abs(Math.sin(time * 7)) * 9;
+    const fade = clamp((time - fadeAt) / (typeof action === "string" ? .18 : .1 * (movement?.tempo ?? 1)), 0, 1);
     if (from && fade < 1) {
       // Takla bitmeden gelen yeni hamlede tam tur geriye sarılmasın.
       const spin = Math.abs(from.spin) > Math.PI ? from.spin - Math.sign(from.spin) * TURN : from.spin;
       target = blend({ ...from, spin }, target, ease(fade));
     }
     shown = target;
-    now = { t, time, cheer: time - cheerAt >= 0 && time - cheerAt < .45 && !fall };
-    figure.secondary(shown, placer(shown, figure.center), dt, time, moving && !fall);
+    const gaze = !acting ? 0 : mood === "point" ? -1 : mood === "show" ? 1 : mood === "peek" ? Math.sin(time * 2.4) : 0;
+    look = mix(look, gaze, Math.min(1, dt * 11));
+    const turn = moving || action === movement && movement ? 0 : 1;
+    front = front === null ? turn : mix(front, turn, Math.min(1, dt * 12));
+    now = { t, time, look, front, mood: acting ? mood : null, cheer: acting && mood === "cheer" || time - cheerAt >= 0 && time - cheerAt < .45 && !fall };
+    figure.secondary(shown, placer(shown, figure.center), dt, time, moving && !fall, front);
   }
 
   function draw(x, movement, time) {
@@ -613,12 +638,31 @@ function createRunner(ctx, motionPreference, kind = "robot", skin = {}) {
     figure.draw(shown, put, x, now);
   }
 
+  /* O anki duruşun soluk bir resmi; "donan bilgisayar" izlerinde kullanılır. */
+  function bake(ratio, { w, h, x, y }) {
+    if (!shown) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(w * ratio);
+    canvas.height = Math.ceil(h * ratio);
+    const main = ctx;
+    ctx = canvas.getContext("2d");
+    ctx.scale(ratio, ratio);
+    ctx.translate(x, y);
+    figure.draw(shown, placer(shown, figure.center), 0, now);
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.fillStyle = "#9fb4c499";
+    ctx.fillRect(-x, -y, w, h);
+    ctx = main;
+    return canvas;
+  }
+
   function reset() {
-    phase = 0;
+    phase = look = 0;
+    front = null;
     shown = from = lastAction = now = null;
     fadeAt = -9;
     figure.reset();
   }
 
-  return { update, draw, reset, nose: figure.nose ?? 0 };
+  return { update, draw, bake, reset, nose: figure.nose ?? 0 };
 }

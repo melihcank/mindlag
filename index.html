@@ -16,12 +16,13 @@
       document.querySelector('meta[name="theme-color"]').content = "#c4c7cb";
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=13">
-  <link rel="stylesheet" href="desktop.css?v=11">
-  <script defer src="runner.js?v=11"></script>
+  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="desktop.css?v=13">
+  <script defer src="runner.js?v=16"></script>
   <script defer src="scene.js?v=4"></script>
-  <script defer src="desktop.js?v=5"></script>
-  <script defer src="game.js?v=33"></script>
+  <script defer src="desktop.js?v=8"></script>
+  <script defer src="tutorial.js?v=4"></script>
+  <script defer src="game.js?v=39"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -100,11 +101,27 @@
         <div class="overlay intro" id="intro">
           <h1>MIND<span>LAG</span><em>.</em></h1>
           <p>Bir önceki engeli hatırla. <strong>Onun hamlesini yap.</strong></p>
-          <button class="primary-button" id="start" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Koşuya başla</button>
+          <div class="intro-actions">
+            <button class="primary-button" id="start" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Koşuya başla</button>
+            <button class="text-button" id="how" type="button"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg> Nasıl oynanır?</button>
+          </div>
           <div class="key-hint"><kbd>ENTER</kbd> ile başlat</div>
           <div class="swipe-guide"><span>← <b data-obstacle="back"></b></span><span>↑ <b data-obstacle="jump"></b></span><span>↓ <b data-obstacle="slide"></b></span><span>→ <b data-obstacle="dash"></b></span></div>
         </div>
 
+        <div class="guide" id="guide" hidden>
+          <button class="text-button guide-skip" id="guide-skip" type="button">Geç</button>
+          <div class="guide-keys" id="guide-keys" hidden>
+            <span><i>←</i> <b data-obstacle="back"></b>: geri sıçra</span>
+            <span><i>↑</i> <b data-obstacle="jump"></b>: zıpla</span>
+            <span><i>↓</i> <b data-obstacle="slide"></b>: kay</span>
+            <span><i>→</i> <b data-obstacle="dash"></b>: kır geç</span>
+          </div>
+          <div class="guide-balloon" id="guide-balloon" hidden>
+            <p id="guide-text"></p>
+            <svg id="guide-tail" viewBox="0 0 26 40" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 11 39 24 0"/></svg>
+          </div>
+        </div>
         <div class="lives" id="lives" role="img" aria-label="3 hak kaldı" hidden>
           <svg viewBox="0 0 30 25"><use href="#i-life"/></svg><svg viewBox="0 0 30 25"><use href="#i-life"/></svg><svg viewBox="0 0 30 25"><use href="#i-life"/></svg>
         </div>
@@ -143,13 +160,13 @@
       <li>Bir engeli geçer geçmez sıradaki engel için komut verebilirsin. <strong>Önceki engelin</strong> hamlesini seç. Verdiğin komutu değiştiremezsin.</li>
       <li>10 engel geçince <strong>ikililer</strong>, 10 engel daha geçince <strong>üçlüler</strong> başlar. Önceki engelde kaç parça gördüysen o kadar hamleyi aynı sırayla ver.</li>
     </ol>
-    <p class="dialog-example">Örneğin ilk engel alçak duvar, ikinci engel sarkan bir bloksa ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.</p>
+    <p class="dialog-example">Örneğin ilk engel geniş boşluk, ikinci engel sarkan bir bloksa ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.</p>
     <p class="dialog-swipe">Telefonda parkurun üzerinde bu yönlere kaydır. Bilgisayarda ok tuşlarına bas.</p>
     <p class="dialog-keys">
       <span><kbd aria-label="Sol ok"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></kbd> <b data-obstacle="back"></b>: geri sıçra</span>
       <span><kbd aria-label="Yukarı ok"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></kbd> <b data-obstacle="jump"></b>: zıpla</span>
       <span><kbd aria-label="Aşağı ok"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></kbd> <b data-obstacle="slide"></b>: kay</span>
-      <span><kbd aria-label="Sağ ok"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></kbd> <b data-obstacle="dash"></b>: atıl</span>
+      <span><kbd aria-label="Sağ ok"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></kbd> <b data-obstacle="dash"></b>: kır geç</span>
       <span><kbd>ESC</kbd> duraklat</span>
     </p>
   </dialog>

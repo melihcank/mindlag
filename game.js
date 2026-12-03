@@ -3,16 +3,21 @@
 const ui = Object.fromEntries([
   "arena", "track", "intro", "best", "score", "combo", "speed", "sound", "help",
   "start", "pause", "fullscreen", "paused", "resume", "pause-restart", "result",
-  "result-reason", "result-score", "result-combo", "new-record", "retry",
+  "how", "guide", "result-reason", "result-score", "result-combo", "new-record", "retry",
   "cue", "cue-text", "lives", "instructions", "announcement"
 ].map((id) => [id, document.getElementById(id)]));
 
 const shapes = {
-  jump: { name: "Alçak duvar", past: "alçak bir duvardı", move: "zıplamaktı", color: "#bf8bff", dark: "#2f1748", width: 44 },
+  jump: { name: "Geniş boşluk", past: "geniş bir boşluktu", move: "zıplamaktı", color: "#70e6eb", dark: "#193644", width: 94 },
   slide: { name: "Sarkan engel", past: "sarkan bir bloktu", move: "kaymaktı", color: "#ff83cd", dark: "#421a37", width: 55 },
-  dash: { name: "Geniş boşluk", past: "geniş bir boşluktu", move: "atılmaktı", color: "#70e6eb", dark: "#193644", width: 94 },
+  dash: { name: "Çatlak duvar", past: "çatlak bir duvardı", move: "kırıp geçmekti", color: "#bf8bff", dark: "#2f1748", width: 40 },
   back: { name: "Sallanan gülle", past: "sallanan bir gülleydi", move: "geri sıçramaktı", color: "#ffb35c", dark: "#46290f", width: 60 }
 };
+/* Yukarı üstünden, aşağı altından, sağ içinden geçer; sol geri çekilir. */
+const gapType = "jump";      // zemindeki boşluk
+const wallType = "dash";     // kırılıp geçilen duvar
+const wallHeight = 150;      // zıplanamayacak kadar yüksek
+const wallContact = 52;      // robotun omzu duvara bu uzaklıkta değer
 const commands = {
   Space: "jump", ArrowUp: "jump", KeyW: "jump",
   ArrowDown: "slide", KeyS: "slide",
@@ -31,10 +36,11 @@ if (theme) {
     Object.assign(shapes[type], look);
   }
   ui.result.querySelector("h2").textContent = "SİSTEM DURDU";
+  ui.intro.querySelector("p").innerHTML = "Bu bilgisayar bir engel geriden geliyor. <strong>Önceki engelin hamlesini yap.</strong>";
   // Oyun verisi monitörde görünen ekranın parçasıdır: sağ üstte durur, ekranla birlikte kapanır.
   ui.lives.before(document.querySelector(".stats"));
   ui.instructions.querySelector(".dialog-example").innerHTML =
-    "Bilgisayar donuyor ve komutları bir adım geç işliyor. Örneğin ilk engel hata penceresi, ikinci engel sarkan menüyse ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.";
+    "Bu bilgisayar bir engel geriden geliyor, o yüzden önceki engelin hamlesini ister. Örneğin ilk engel eksik çubuk, ikinci engel sarkan menüyse ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.";
 }
 // Hangi engelin hangi yön olduğu ana ekranda ve yardımda yazar.
 for (const item of document.querySelectorAll("[data-obstacle]")) item.textContent = shapes[item.dataset.obstacle].name;
@@ -107,11 +113,13 @@ function soundEffect(effect) {
     jump: [[0, 260, 550, .14]],
     slide: [[0, 220, 105, .14]],
     dash: [[0, 370, 820, .12]],
+    smash: [[0, 190, 55, .16], [.02, 420, 90, .1]],
     back: [[0, 520, 300, .1], [.09, 300, 560, .16]],
     seed: [[0, 320, 420, .09], [.075, 490, 535, .12]],
     correct: [[0, 505, 615, .09], [.065, 690, 760, .12]],
     fail: [[0, 170, 80, .25]],
     off: [[0, 900, 60, .4]],
+    talk: [[0, 430, 470, .04]],
     start: [[0, 210, 340, .13], [.1, 345, 440, .14]]
   };
   for (const [delay, start, end, duration] of notes[effect]) {
@@ -169,13 +177,34 @@ function setState(next) {
   ui.arena.dataset.state = next;
   ui.intro.hidden = next !== "ready";
   ui.cue.hidden = next !== "running" || !activeHint;
-  ui.lives.hidden = next === "ready";
+  ui.lives.hidden = next === "ready" || next === "guide";
+  ui.guide.hidden = next !== "guide";
+  if (next === "ready") arrangeIntro();
+  placeRunner();
   ui.paused.hidden = next !== "paused";
   ui.result.hidden = next !== "ended";
   ui.pause.disabled = next !== "running" && next !== "paused";
   ui.pause.setAttribute("aria-label", next === "paused" ? "Devam et" : "Duraklat");
   ui.pause.title = next === "paused" ? "Devam et (Esc)" : "Duraklat (Esc)";
   ui.pause.querySelector("use").setAttribute("href", next === "paused" ? "#i-play" : "#i-pause");
+}
+
+function placeRunner() {
+  runnerX = width * (state === "guide" ? guide.share() : width < 560 ? .21 : .185);
+}
+
+/* İlk kez gelene önce anlatım, oynayana önce koşu önerilir. */
+function arrangeIntro() {
+  const [first, second] = guide.seen() ? [ui.start, ui.how] : [ui.how, ui.start];
+  first.className = "primary-button";
+  second.className = "text-button";
+  first.parentNode.prepend(first);
+}
+
+/* Anlatım yalnızca donan bilgisayar hikâyesine aittir; şehirde yazılı kurallar açılır. */
+function showHow() {
+  if (theme) guide.begin();
+  else openInstructions();
 }
 
 function announce(message) {
@@ -203,7 +232,7 @@ function moveTempo(type) {
 }
 
 function moveLead(type) {
-  return { jump: .46, slide: .34, dash: .3, back: .42 }[type] * moveTempo(type);
+  return { jump: .46, slide: .34, dash: .38, back: .42 }[type] * moveTempo(type);
 }
 
 function part(original, distance) {
@@ -238,6 +267,7 @@ function addObstacle() {
 
 function start() {
   unlockAudio();
+  if (state === "guide") guide.markDone();
   run = {
     time: 0, distance: 0, tail: 0, generated: 0, obstacles: [], index: 0,
     memory: null, score: 0, combo: 0, cleared: 0, initialBest: best,
@@ -311,9 +341,9 @@ function beginFall(message) {
   const gap = target.distance - run.distance;
   run.movement = null;
   run.fall = {
-    message, target, kind: type === "dash" ? "drop" : "knock",
+    message, target, kind: type === gapType ? "drop" : "knock",
     hitAt: null, speed: Math.max(worldSpeed(), gap / .24),
-    reach: { jump: 14, slide: 12, dash: -4, back: 26 }[type] + (type === "dash" ? 0 : runner.nose)
+    reach: { jump: -4, slide: 12, dash: 16, back: 26 }[type] + (type === gapType ? 0 : runner.nose)
   };
   setState("falling");
 }
@@ -419,6 +449,7 @@ function animateMove(type, secondsToPass) {
 }
 
 function enterMove(input) {
+  if (state === "guide") guide.input(input);
   if (state !== "running" || !run.memory) return;
   const obstacle = run.obstacles[run.index];
   if (obstacle.commands.length >= run.memory.length) return;
@@ -445,6 +476,9 @@ function performCommand(obstacle) {
   if (!input || target.chosen) return;
   const seconds = remaining(target);
   if (seconds > moveLead(input)) return;
+  // Boşluğun üstündeyken yere inen hamleye başlanmaz; zıplamadan zıplamaya geçilebilir.
+  const before = obstacle.parts[step - 1];
+  if (before?.chosen === gapType && input !== gapType && run.distance < before.distance + shapes[gapType].width) return;
   if (input !== run.memory[step]) {
     beginFall(needText(step));
     return;
@@ -460,7 +494,8 @@ function performCommand(obstacle) {
 }
 
 function beginSwipe(event) {
-  if (state !== "running" || event.pointerType !== "touch" || !event.isPrimary) return;
+  if (state !== "running" && state !== "guide" || event.pointerType !== "touch" || !event.isPrimary) return;
+  if (event.target.closest("button")) return;
   swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
   ui.arena.setPointerCapture(event.pointerId);
 }
@@ -524,6 +559,14 @@ function passPart(obstacle) {
   addObstacle();
 }
 
+function breakWalls() {
+  for (const item of run.obstacles.flatMap((entry) => entry.parts)) {
+    if (item.chosen !== wallType || item.brokenAt || item.distance - run.distance > wallContact) continue;
+    item.brokenAt = run.time;
+    smashWall(item);
+  }
+}
+
 function step(delta) {
   run.time += delta;
   run.distance += worldSpeed() * delta;
@@ -538,6 +581,7 @@ function step(delta) {
     opening.transformAt = run.time;
     animateMove(opening.chosen, remaining(opening));
   }
+  breakWalls();
   if (remaining(obstacle.parts[obstacle.done]) <= 0) {
     passPart(obstacle);
     if (state !== "running") return;
@@ -565,7 +609,7 @@ function fitCanvas() {
   height = ui.track.clientHeight;
   scale = clamp(Math.min(width / 850, height / 390), .51, 1.14);
   floorY = theme ? height - theme.floorDepth * scale : height * (height < 335 ? .82 : .81);
-  runnerX = width * (width < 560 ? .21 : .185);
+  placeRunner();
   ui.track.width = Math.round(width * ratio);
   ui.track.height = Math.round(height * ratio);
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -646,17 +690,25 @@ function obstacleAngle(obstacle, time) {
   return idle * (1 - caught) + swingAngle(-remaining(obstacle) / moveTempo("back"), moveTempo("back")) * caught;
 }
 
-function drawObstacle(type, x, opacity = 1, angle = 0) {
+function drawObstacle(type, x, opacity = 1, angle = 0, broken = false) {
   const { color, dark, width: w } = shapes[type];
   ctx.save();
   ctx.globalAlpha = opacity;
   ctx.translate(x, 0);
   if (theme) {
     const pivot = state === "ready" ? 112 : pendulum.height;
-    theme.obstacle(type, w, { angle, pivot, length: pivot - (pendulum.height - pendulum.length) });
-  } else if (type === "jump") {
-    inkPanel(0, -40, w, 41, [8, 8, 2, 2], color, dark);
-    drawArrow(w / 2, -20, type, color);
+    theme.obstacle(type, w, { angle, pivot, length: pivot - (pendulum.height - pendulum.length), broken, wallHeight });
+  } else if (type === wallType && broken) {
+    // Kırılan duvardan geriye yerdeki moloz kalır.
+    for (const [rx, ry, rw] of [[-4, -8, 15], [14, -11, 18], [36, -7, 12]]) inkPanel(rx, ry, rw, 9, 3, color, dark);
+  } else if (type === wallType) {
+    inkPanel(0, -wallHeight, w, wallHeight + 1, [8, 8, 2, 2], color, dark);
+    // Omuz hizasındaki çatlak "buradan kırılır" der.
+    inkLine([[w / 2 + 3, -86], [w / 2 - 5, -66], [w / 2 + 6, -52], [w / 2 - 4, -32], [w / 2 + 3, -14]], color, 2.4);
+    inkLine([[w / 2 + 6, -52], [w - 7, -60]], color, 2.4);
+    inkLine([[w / 2 - 5, -66], [8, -74]], color, 2.4);
+    inkLine([[w / 2 - 4, -32], [8, -26]], color, 2.4);
+    drawArrow(w / 2, -118, type, color);
   } else if (type === "slide") {
     const beam = -137;
     for (const hanger of [10, w - 10]) inkLine([[hanger, beam], [hanger, -82]], color, ink.tube);
@@ -701,6 +753,25 @@ function drawObstacle(type, x, opacity = 1, angle = 0) {
   ctx.restore();
 }
 
+/* Duvar robotun çarptığı yerden parçalanır, tuğlalar ileri savrulur. */
+function smashWall(item) {
+  soundEffect("smash");
+  if (motionPreference.matches) return;
+  const left = runnerX / scale + item.distance - run.distance;
+  const colors = theme?.bricks ?? ["#bf8bff", "#8d63d6", "#4a2a70"];
+  for (let row = 0; row < 12; row++) {
+    for (let column = 0; column < 3; column++) {
+      const y = -6 - row * (wallHeight / 12);
+      const near = Math.max(0, 1 - Math.abs(y + 36) / 120); // omuz hizası daha sert savrulur
+      run.particles.push({
+        x: left + 2 + column * 13, y, color: colors[(row + column) % colors.length], at: run.time,
+        duration: .4 + Math.random() * .4, vx: 40 + near * 330 + Math.random() * 120,
+        vy: -30 - Math.random() * 150 + (1 - near) * 60, size: 8 + Math.random() * 4, tall: 5 + Math.random() * 3
+      });
+    }
+  }
+}
+
 function burst(x, y, color, count) {
   if (motionPreference.matches) return;
   for (let index = 0; index < count; index++) {
@@ -717,7 +788,7 @@ function drawParticles() {
   for (const particle of run.particles) {
     const age = run.time - particle.at;
     ctx.globalAlpha = clamp(1 - age / particle.duration, 0, 1);
-    rectangle(particle.x + particle.vx * age, particle.y + particle.vy * age + age ** 2 * 185, particle.size, particle.size, particle.color);
+    rectangle(particle.x + particle.vx * age, particle.y + particle.vy * age + age ** 2 * 185, particle.size, particle.tall ?? particle.size, particle.color);
   }
   ctx.globalAlpha = 1;
 }
@@ -728,17 +799,21 @@ function draw() {
   const time = run?.time ?? idleTime;
   const worldWidth = width / scale;
   const x = runnerX / scale;
-  const display = state === "ready" && theme && width > 700 ? [
+  const display = state === "ready" && theme && width > 700 && height < 335 ? [
+    // Yatay telefonda pencerenin yanında yalnız ikisine yer var
+    { x: worldWidth * .035, original: "back" },
+    { x: worldWidth * .88, original: "dash" }
+  ] : state === "ready" && theme && width > 700 ? [
     // Ortadaki açılış penceresinin iki yanı
     { x: worldWidth * .035, original: "back" },
-    { x: worldWidth * .745, original: "jump" },
-    { x: worldWidth * .82, original: "slide" },
-    { x: worldWidth * .9, original: "dash" }
+    { x: worldWidth * .715, original: "dash" },
+    { x: worldWidth * .785, original: "slide" },
+    { x: worldWidth * .868, original: "jump" }
   ] : state === "ready" ? [
-    { x: worldWidth * .54, original: "jump" },
-    { x: worldWidth * .665, original: "back" },
-    { x: worldWidth * .775, original: "slide" },
-    { x: worldWidth * .875, original: "dash" }
+    { x: worldWidth * .435, original: "jump" },
+    { x: worldWidth * .64, original: "back" },
+    { x: worldWidth * .78, original: "slide" },
+    { x: worldWidth * .915, original: "dash" }
   ] : run.obstacles
     .flatMap((obstacle) => obstacle.parts)
     .filter((item) => item.original || item.chosen)
@@ -754,17 +829,17 @@ function draw() {
   let groundStart = 0;
   for (const obstacle of display) {
     const type = obstacle.gone ? null : obstacle.chosen ?? obstacle.original;
-    if (type !== "dash") continue;
+    if (type !== gapType) continue;
     scene.track(groundStart, obstacle.x, depth, state === "ready" ? 0 : scroll);
-    groundStart = Math.max(groundStart, obstacle.x + shapes.dash.width);
+    groundStart = Math.max(groundStart, obstacle.x + shapes[gapType].width);
   }
   scene.track(groundStart, worldWidth, depth, state === "ready" ? 0 : scroll);
   for (const obstacle of display) {
     if ((obstacle.chosen || obstacle.gone) && !motionPreference.matches) {
       const morph = clamp((run.time - obstacle.transformAt) / (.16 * moveTempo("jump")), 0, 1);
       if (morph < 1) {
-        if (obstacle.original && obstacle.original !== "dash") drawObstacle(obstacle.original, obstacle.x, 1 - morph, obstacleAngle(obstacle, time));
-        if (theme && obstacle.original && obstacle.original !== "dash") {
+        if (obstacle.original && obstacle.original !== gapType) drawObstacle(obstacle.original, obstacle.x, 1 - morph, obstacleAngle(obstacle, time));
+        if (theme && obstacle.original && obstacle.original !== gapType) {
           // Donan pencere izi: eski engel geride kopyalar bırakarak silinir.
           for (let copy = 4; copy > 0; copy--) {
             ctx.save();
@@ -776,14 +851,24 @@ function draw() {
         if (!theme) line(obstacle.x - 12, -8 - morph * 91, obstacle.x + 91, -8 - morph * 91, "#e3ff8d", ink.line);
       }
     }
-    if (!obstacle.gone) drawObstacle(obstacle.chosen ?? obstacle.original, obstacle.x, 1, obstacleAngle(obstacle, time));
+    if (!obstacle.gone) drawObstacle(obstacle.chosen ?? obstacle.original, obstacle.x, 1, obstacleAngle(obstacle, time), Boolean(obstacle.brokenAt));
   }
   const blinking = run && state === "running" && run.time < run.blinkUntil && !motionPreference.matches;
+  if (state === "guide") guide.drawCopies(x);
+  const sink = state === "guide" ? guide.view.sink : 0;
+  ctx.save();
+  if (sink) {
+    // Robot görev çubuğunun arkasından yükselir.
+    ctx.beginPath();
+    ctx.rect(0, -floorY / scale, worldWidth, floorY / scale - 2);
+    ctx.clip();
+    ctx.translate(0, sink);
+  }
   if (!blinking || Math.sin(run.time * 36) > -.25) runner.draw(x, run?.movement, time);
-  if (run) drawParticles();
-  theme?.front(worldWidth, depth);
   ctx.restore();
-  const sinceHit = run?.fall?.hitAt != null ? run.time - run.fall.hitAt : 1;
+  if (run) drawParticles();
+  ctx.restore();
+  const sinceHit = state === "guide" ? Math.max(0, run.time - guide.view.shakeAt) : run?.fall?.hitAt != null ? run.time - run.fall.hitAt : 1;
   if (theme && sinceHit < .32 && !motionPreference.matches) theme.shake(ui.track, 1 - sinceHit / .32, run.time);
   if (run?.flash && !motionPreference.matches) {
     const opacity = clamp(1 - (run.time - run.flash.at) / .16, 0, 1);
@@ -798,6 +883,12 @@ function draw() {
 }
 
 function animateRunner(delta) {
+  if (state === "guide") {
+    const { view } = guide;
+    if (view.frozen) return;
+    runner.update(delta, { time: run.time, movement: run.movement, fall: null, moving: view.moving, pace: view.pace, cheerAt: run.cheerAt, mood: view.mood });
+    return;
+  }
   const moving = state !== "ready";
   runner.update(delta, {
     time: run?.time ?? idleTime, movement: run?.movement, fall: run?.fall,
@@ -816,6 +907,10 @@ function frame(timestamp) {
     stepFall(delta);
     animateRunner(delta);
     draw();
+  } else if (state === "guide" && !ui.instructions.open) {
+    guide.step(delta);
+    animateRunner(delta);
+    draw();
   } else if (state === "ready" && !motionPreference.matches) {
     idleTime += delta;
     animateRunner(delta);
@@ -830,6 +925,11 @@ function openInstructions() {
 }
 
 ui.start.addEventListener("click", start);
+ui.how.addEventListener("click", showHow);
+guide.skip.addEventListener("click", start);
+ui.arena.addEventListener("click", (event) => {
+  if (state === "guide" && !event.target.closest("button")) guide.tap();
+});
 ui.retry.addEventListener("click", start);
 ui["pause-restart"].addEventListener("click", start);
 ui.resume.addEventListener("click", togglePause);
@@ -874,14 +974,22 @@ document.addEventListener("keydown", (event) => {
   if (targetedButton && (code === "Enter" || code === "Space")) return;
   if (code === "Enter" && (state === "ready" || state === "ended")) {
     event.preventDefault();
-    if (!event.repeat) start();
-  } else if (code === "KeyR" && state !== "ready") {
+    if (event.repeat) return;
+    if (state === "ready" && !guide.seen()) showHow();
+    else start();
+  } else if (state === "guide" && code === "Escape") {
+    event.preventDefault();
+    if (!event.repeat) guide.leave();
+  } else if (state === "guide" && !guide.waiting() && (code === "Enter" || code === "Space")) {
+    event.preventDefault();
+    if (!event.repeat) guide.tap();
+  } else if (code === "KeyR" && state !== "ready" && state !== "guide") {
     event.preventDefault();
     if (!event.repeat) start();
   } else if (code === "Escape" && (state === "running" || state === "paused")) {
     event.preventDefault();
     if (!event.repeat) togglePause();
-  } else if (commands[code] && state === "running") {
+  } else if (commands[code] && (state === "running" || state === "guide")) {
     event.preventDefault();
     if (!event.repeat) enterMove(commands[code]);
   }
@@ -895,6 +1003,7 @@ ui.arena.tabIndex = -1;
 ui.best.textContent = number(best);
 updateSoundButton();
 updateFullscreen();
+arrangeIntro();
 animateRunner(0);
 new ResizeObserver(fitCanvas).observe(ui.track);
 screenEffect("on");

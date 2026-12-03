@@ -2,13 +2,13 @@
 
 /*
   "Donan bilgisayar" teması: 90'lardan kalma hayali bir masaüstü.
-  Sistem kasıyor, komutları bir adım geç işliyor. Kurallar ortaktır; yalnızca görünüş değişir.
+  Bilgisayar bir engel geriden gelir, o yüzden önceki engelin hamlesini ister. Kurallar ortaktır; yalnızca görünüş değişir.
   Koordinat: y = 0 görev çubuğunun üst kenarı, yukarı eksi.
 */
 const desktopShapes = {
-  jump: { name: "Hata penceresi", past: "bir hata penceresiydi", color: "#3f6df0" },
+  jump: { name: "Eksik çubuk", past: "görev çubuğundaki boşluktu", color: "#d9f4f2" },
   slide: { name: "Sarkan menü", past: "sarkan bir menüydü", color: "#f4f4f0" },
-  dash: { name: "Kopuk çubuk", past: "görev çubuğundaki kopukluktu", color: "#ff4fa0" },
+  dash: { name: "Güvenlik duvarı", past: "bir güvenlik duvarıydı", color: "#e2672f" },
   back: { name: "Kum saati", past: "sallanan bir kum saatiydi", color: "#ffc933" }
 };
 
@@ -102,11 +102,11 @@ function createDesktopTheme(ctx, motionPreference) {
     const target = WALLS[Math.min(WALLS.length, Math.max(1, level)) - 1];
     for (let i = 0; i < 3; i++) wall[i] += (target[i] - wall[i]) * .04;
     const [r, g, b] = wall.map(Math.round);
-    rect(0, -skyHeight, worldWidth, skyHeight + 4, `rgb(${r},${g},${b})`);
+    rect(0, -skyHeight, worldWidth, skyHeight + TASK + 60, `rgb(${r},${g},${b})`); // boşluklarda çubuğun altında da görünür
     const move = still() ? 0 : scroll;
 
     ctx.fillStyle = "#ffffff0f";
-    for (let y = -skyHeight + 8; y < 0; y += 18) {
+    for (let y = -skyHeight + 8; y < TASK + 40; y += 18) {
       for (let x = -((move * .05) % 18) + ((Math.round((y + skyHeight) / 18) % 2) * 9); x < worldWidth; x += 18) ctx.fillRect(x, y, 2.4, 2.4);
     }
 
@@ -164,8 +164,9 @@ function createDesktopTheme(ctx, motionPreference) {
     if (to <= from) return;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(from, -4, to - from, TASK + 4);
+    ctx.rect(from, -4, to - from, depth + 8);
     ctx.clip();
+    rect(from, TASK, to - from, depth - TASK + 4, "#aeb2b7");
     rect(from, 0, to - from, TASK, G.face);
     rect(from, -2.4, to - from, 2.8, G.ink);
     rect(from, .4, to - from, 2.6, G.light);
@@ -193,13 +194,6 @@ function createDesktopTheme(ctx, motionPreference) {
   function icon2(x, y, turn) {
     rect(x, y, 14, 14, G.ink);
     rect(x + 2, y + 2, 10, 10, ["#ffd966", "#ffd966", "#4f7cf0", "#62c08a", "#e0688a"][turn]);
-  }
-
-  /* Ekranın kavisli alt kenarına taşan pay. Kasa artık ekranın dışında, CSS ile çizilir. */
-  function front(worldWidth, depth) {
-    if (depth <= TASK) return;
-    rect(0, TASK, worldWidth, depth - TASK, "#aeb2b7");
-    rect(0, TASK, worldWidth, 2, G.mid);
   }
 
   /* ---------- Çarpma: dalgalanma ve renk ayrışması ---------- */
@@ -241,21 +235,46 @@ function createDesktopTheme(ctx, motionPreference) {
   }
 
   /* ---------- Engeller ---------- */
-  function dialog(w) {
-    rect(5, -36, w + 2, 37, "#00000055");
-    frame(1, -40, w - 2, 40, "", true, 10);
-    ctx.fillStyle = "#d8262f";
-    ctx.beginPath();
-    ctx.arc(13, -17, 7.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = G.light;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(10, -20); ctx.lineTo(16, -14); ctx.moveTo(16, -20); ctx.lineTo(10, -14);
-    ctx.stroke();
-    rect(24, -22, 14, 2.6, G.dark);
-    rect(24, -17, 10, 2.6, G.dark);
-    bevel(23, -11, 16, 7, { edge: 1.2, outline: 1 });
+  const BRICKS = ["#e2672f", "#cf5524", "#f08a4b"];
+
+  function brick(x, y, w, h, tone) {
+    rect(x, y, w, h, tone);
+    rect(x, y, w, 1.8, "#ffc08f");
+    rect(x, y + h - 1.8, w, 1.8, "#9c3a14");
+  }
+
+  /* Güvenlik duvarı: menü ve pencerelerden rengiyle ayrılır, çatlağı kırılabileceğini söyler. */
+  function firewall(w, height) {
+    rect(5, -height + 5, w + 2, height - 5, "#00000055");
+    rect(-2.4, -height - 2.4, w + 4.8, height + 3, G.ink);
+    rect(0, -height, w, height, "#5b2410");
+    const rows = 12, step = height / rows;
+    for (let row = 0; row < rows; row++) {
+      const y = -height + row * step + 1;
+      const cut = row % 2 ? [0, w * .3, w * .72, w] : [0, w * .5, w];
+      for (let k = 0; k < cut.length - 1; k++) brick(cut[k] + 1, y, cut[k + 1] - cut[k] - 2, step - 2, BRICKS[(row + k) % 3]);
+    }
+    // Omuz hizasında derin çatlak
+    const crack = (points, size) => {
+      ctx.strokeStyle = G.ink;
+      ctx.lineWidth = size;
+      ctx.lineCap = ctx.lineJoin = "round";
+      ctx.beginPath();
+      points.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
+    };
+    crack([[w * .56, -92], [w * .36, -70], [w * .66, -54], [w * .4, -34], [w * .56, -14]], 4);
+    crack([[w * .66, -54], [w - 4, -62]], 3);
+    crack([[w * .36, -70], [4, -80]], 3);
+    crack([[w * .4, -34], [4, -27]], 3);
+    crack([[w * .4, -34], [w - 5, -38]], 2.4);
+  }
+
+  function rubble() {
+    for (const [x, y, w, tone] of [[-6, -8, 15, 0], [12, -13, 17, 1], [16, -6, 14, 2], [36, -8, 14, 0]]) {
+      rect(x - 2, y - 2, w + 4, 12, G.ink);
+      brick(x, y, w, 8, BRICKS[tone]);
+    }
   }
 
   function menu(w) {
@@ -274,20 +293,15 @@ function createDesktopTheme(ctx, motionPreference) {
     rect(5, -55, w - 10, 1.6, G.mid);
   }
 
+  /* Eksik çubuk: içine bir şey çizilmez, masaüstü görünür. Yalnızca iki kesik uç belirginleşir. */
   function hole(w) {
-    rect(0, -2.4, w, TASK + 2.4, "#050608");
-    for (let k = 0; k < 26; k++) {
-      const size = 4 + hash(k * 3.1) * 6;
-      rect(6 + hash(k * 1.7) * (w - 18), 4 + hash(k * 2.3) * (TASK - 12), size, 3, ["#ff4fa0", "#62ffe0", "#ffffff", "#2a2d33"][k % 4] + "b0");
-    }
-    // Pikel pikel kopmuş kenarlar
-    for (let k = 0; k < 6; k++) {
-      const y = k * 8, left = hash(k * 4.4) * 12, right = hash(k * 6.6) * 12;
-      rect(0, y, left, 8, G.face); rect(left - 2, y, 2, 8, G.ink);
-      rect(w - right, y, right, 8, G.face); rect(w - right, y, 2, 8, G.ink);
-    }
-    rect(-9, -2.4, 9, 4, "#ff4fa0");
-    rect(w, -2.4, 9, 4, "#ff4fa0");
+    const h = TASK + 30;
+    rect(-4, 1, 2, h, G.mid);
+    rect(-2.4, -2.4, 2.8, h + 4, G.ink);
+    rect(w - .4, -2.4, 2.8, h + 4, G.ink);
+    rect(w + 2.4, 1, 2, h, G.light);
+    // Soldaki ucun masaüstüne düşen gölgesi derinlik verir.
+    rect(.4, 3, 6, h, "#0000003d");
   }
 
   function hourglass(w, angle, pivot, length) {
@@ -320,12 +334,12 @@ function createDesktopTheme(ctx, motionPreference) {
     label("bekleyin", w / 2, -pivot - 5.5, 10, G.ink, "center", 400);
   }
 
-  function obstacle(type, w, { angle, pivot, length }) {
-    if (type === "jump") dialog(w);
+  function obstacle(type, w, { angle, pivot, length, broken, wallHeight }) {
+    if (type === "jump") hole(w);
     else if (type === "slide") menu(w);
-    else if (type === "dash") hole(w);
+    else if (type === "dash") { if (broken) rubble(); else firewall(w, wallHeight); }
     else hourglass(w, angle, pivot, length);
   }
 
-  return { backdrop, track, front, obstacle, shake, floorDepth: TASK + 10 };
+  return { backdrop, track, obstacle, shake, bricks: BRICKS, floorDepth: TASK + 10 };
 }

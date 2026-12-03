@@ -84,7 +84,7 @@ Canvas 2D pist, engeller ve koşucuyu çizer. Başlangıç, koşu mesajı ve dur
 
 ## Colors
 
-Asit yeşili ana eylemi, koşucuyu ve rekoru vurgular. Lavanta alçak duvarı, pembe sarkan bloğu, turkuaz geniş boşluğu, turuncu sallanan gülleyi tanımlar. Arena çiziminde bu dört ton parlak kontur ve koyu dolgu olarak kullanılır. Soluk lavanta etiketleri, kırık beyaz metni ve koyu mor kenar çizgileri HUD hiyerarşisini oluşturur.
+Asit yeşili ana eylemi, koşucuyu ve rekoru vurgular. Lavanta çatlak duvarı, pembe sarkan bloğu, turkuaz geniş boşluğu, turuncu sallanan gülleyi tanımlar. Arena çiziminde bu dört ton parlak kontur ve koyu dolgu olarak kullanılır. Soluk lavanta etiketleri, kırık beyaz metni ve koyu mor kenar çizgileri HUD hiyerarşisini oluşturur.
 
 **Hamle renkleri kuralı.** Her engelin rengi, ok yönü ve silüeti ana ekran ve yardımdaki adını destekler.
 
@@ -102,7 +102,7 @@ Arena ortalanmış gövdeyi doldurur (en çok 1180 px). HUD üstte skor, kombo v
 
 ## Shapes
 
-Arenanın ince köşe işaretleri ve çatı çizgileri köşeli bir çerçeve kurar. Engeller yuvarlak köşeli alçak duvar, askılı blok ve rayı bölen geniş boşluk ve zincire asılı dikenli gülle biçimindedir. Robot ve engeller aynı çizgi dilini kullanır: 3,2 birim parlak kontur, koyu iç, yuvarlak köşe ve ince koyu dış hat. Kontroller ölçülü yuvarlatılır. Tuş işaretleri daha dar köşelerini (4 px) korur.
+Arenanın ince köşe işaretleri ve çatı çizgileri köşeli bir çerçeve kurar. Engeller yuvarlak köşeli yüksek çatlak duvar, askılı blok ve rayı bölen geniş boşluk ve zincire asılı dikenli gülle biçimindedir. Robot ve engeller aynı çizgi dilini kullanır: 3,2 birim parlak kontur, koyu iç, yuvarlak köşe ve ince koyu dış hat. Kontroller ölçülü yuvarlatılır. Tuş işaretleri daha dar köşelerini (4 px) korur.
 
 ## Components
 

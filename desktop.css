@@ -98,7 +98,7 @@
   box-shadow: var(--raised), 4px 4px 0 #0000004d;
   pointer-events: none;
 }
-.theme-desktop .arena[data-state="ready"] .stats { display: none; }
+.theme-desktop .arena:is([data-state="ready"], [data-state="guide"]) .stats { display: none; }
 .theme-desktop .arena .stat, .theme-desktop .arena .stat:first-child { display: flex; align-items: baseline; gap: 7px; min-width: 0; padding: 0; border: 0; }
 .theme-desktop .arena .stat .icon { display: none; }
 .theme-desktop .arena .stats dt { color: #3a3f46; }
@@ -145,7 +145,7 @@
 }
 .theme-desktop .intro h1 { color: #0f1115; font-size: clamp(2.7rem, 8cqw, 4.2rem); filter: none; text-shadow: 3px 3px 0 #868b92; }
 .theme-desktop .intro h1 :is(span, em) { color: #1b3fb5; }
-.theme-desktop .intro p { margin: 13px 0 16px; color: #0f1115; }
+.theme-desktop .intro p { text-wrap: balance; margin: 13px 0 16px; color: #0f1115; }
 .theme-desktop .intro p strong { color: #0f1115; }
 .theme-desktop .key-hint, .theme-desktop .swipe-guide { color: #3a3f46; }
 .theme-desktop kbd { border: 1px solid #0f1115; border-radius: 0; background: #efefec; color: #0f1115; }
@@ -157,6 +157,21 @@
 .theme-desktop #i-life .alive { stroke: #62ff83; }
 .theme-desktop #i-life .lost { stroke: #ff5d6c; }
 .theme-desktop .run-cue > span { border: 2px solid #0f1115; border-radius: 0; background: #fffbd6; color: #0f1115; box-shadow: 4px 4px 0 #0000004d; }
+
+/* Nasıl oynanır: robotun konuşma balonu, tuş özeti ve Geç düğmesi */
+.theme-desktop .guide { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.theme-desktop .guide-skip { position: absolute; top: 26px; right: 36px; min-height: 40px; padding: 4px 18px; border: 2px solid #0f1115; background: #c4c7cb; color: #0f1115; font-weight: 700; box-shadow: var(--raised); pointer-events: auto; }
+.theme-desktop .guide-skip:hover { background: #d8dadd; color: #0f1115; text-decoration: none; }
+.theme-desktop .guide-keys { position: absolute; top: 26px; left: 36px; display: grid; grid-template-columns: auto auto; gap: 3px 18px; padding: 8px 12px; border: 2px solid #0f1115; background: #c4c7cb; color: #0f1115; font-size: .82rem; box-shadow: var(--raised), 4px 4px 0 #0000004d; }
+.theme-desktop .guide-keys i { display: inline-block; min-width: 1.5em; font-style: normal; font-weight: 700; text-align: center; border: 1px solid #0f1115; background: #efefec; }
+.theme-desktop .guide-balloon { position: absolute; width: max-content; max-width: min(350px, calc(100% - 28px)); padding: 11px 16px; border: 2px solid #0f1115; background: #fffbd6; color: #0f1115; box-shadow: 4px 4px 0 #0000004d; }
+.theme-desktop .guide-balloon p { margin: 0; font-size: 1.04rem; font-weight: 600; line-height: 1.4; text-wrap: balance; }
+.theme-desktop .guide-balloon .untyped { visibility: hidden; }
+.theme-desktop .guide-balloon.is-complete p::after { content: " ▾"; animation: guide-more .9s steps(2, jump-none) infinite; }
+.theme-desktop .guide-balloon:not(.is-complete) p::after { content: " ▾"; visibility: hidden; }
+.theme-desktop .guide-balloon svg { position: absolute; top: calc(100% - 1px); width: 26px; overflow: visible; }
+.theme-desktop .guide-balloon path { fill: #fffbd6; stroke: #0f1115; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+@keyframes guide-more { to { opacity: 0; } }
 
 /* Duraklatma gri, kaybetme mavi ekran */
 .theme-desktop .arena[data-state="paused"] .state-overlay { background: #0f1115b8; color: #fff; }
@@ -194,12 +209,18 @@
 @media (max-width: 505px) {
   .theme-desktop .intro { padding: 42px 13px 14px; transform: translate(-9px, -27%); }
 }
+@media (max-width: 690px) {
+  .theme-desktop .guide-skip { top: 22px; right: 24px; }
+  .theme-desktop .guide-keys { top: 72px; right: 24px; left: 24px; grid-template-columns: 1fr; gap: 4px; padding: 8px 10px; font-size: .8rem; }
+  .theme-desktop .guide-balloon p { font-size: .96rem; }
+}
 @media (max-width: 505px) {
   .theme-desktop .lives { top: 24px; left: 28px; }
 }
 @media (max-height: 720px) and (max-width: 505px) {
   .theme-desktop .arena { height: clamp(290px, 68svh, 520px); }
   .theme-desktop .intro { transform: translate(-9px, -13%); padding-bottom: 8px; }
+  .theme-desktop .intro .swipe-guide { display: none; }
 }
 @media (max-height: 510px) and (orientation: landscape) {
   .theme-desktop .topbar { min-height: 44px; }
@@ -212,6 +233,10 @@
   .theme-desktop .arena { height: clamp(150px, 60svh, 340px); }
   .theme-desktop .arena .stats { top: 18px; flex-direction: row; gap: 12px; padding: 3px 9px; }
   .theme-desktop .run-cue { top: 54px; }
+  .theme-desktop .guide-skip { top: 14px; right: 28px; min-height: 34px; }
+  .theme-desktop .guide-keys { top: 14px; right: auto; left: 28px; grid-template-columns: repeat(4, auto); gap: 3px 10px; padding: 5px 8px; font-size: .68rem; }
+  .theme-desktop .guide-balloon { max-width: min(520px, 80%); padding: 6px 12px; }
+  .theme-desktop .guide-balloon p { font-size: .88rem; }
   .theme-desktop .lives { top: 18px; }
   .theme-desktop .intro { padding: 33px 14px 8px; transform: translate(-9px, 0); }
   .theme-desktop .intro::before { padding: 2px 8px; }

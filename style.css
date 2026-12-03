@@ -90,6 +90,10 @@ main.shell { padding-block: 29px 16px; }
 .primary-button:hover { background: #edff9d; transform: translateY(-2px); box-shadow: 0 8px 25px #08040fc0; }
 .primary-button:active { transform: translateY(1px); }
 .primary-button .icon { width: 19px; height: 19px; }
+.intro-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; }
+.intro-actions .text-button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: inherit; font-weight: 650; }
+.intro-actions .text-button .icon { width: 17px; height: 17px; }
+.guide[hidden], .guide [hidden] { display: none; }
 .key-hint { display: flex; align-items: center; gap: 6px; color: #b8a9cb; margin-top: 13px; font-size: .74rem; }
 .swipe-guide { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 14px; max-width: 480px; margin-top: 14px; color: #d4c6e4; font-size: .78rem; }
 .swipe-guide b { font-weight: 650; }
