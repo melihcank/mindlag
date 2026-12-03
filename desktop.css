@@ -1,0 +1,113 @@
+/* "Donan bilgisayar" teması. Yalnızca .theme-desktop altında çalışır. */
+.theme-desktop {
+  color-scheme: light;
+  --page: #0b5558;
+  --panel: #c4c7cb;
+  --edge: #868b92;
+  --ink: #0f1115;
+  --muted: #3a3f46;
+  --acid: #1b3fb5;
+  --jump: #1b3fb5;
+  --slide: #4a4f57;
+  --dash: #c2185b;
+  --back: #a06a00;
+  --measure: "Courier New", "Cascadia Code", monospace;
+  --raised: inset 2px 2px 0 #fff, inset -2px -2px 0 #868b92;
+  --sunken: inset 2px 2px 0 #868b92, inset -2px -2px 0 #fff;
+  font-family: Tahoma, Verdana, Geneva, sans-serif;
+  background: #0b5558;
+  color: var(--ink);
+}
+.theme-desktop .site-header { background: #c4c7cb; border-bottom: 2px solid #0f1115; box-shadow: inset 0 2px 0 #fff; }
+.theme-desktop .topbar { min-height: 56px; }
+.theme-desktop .brand-mark { border-radius: 0; background: #efe6d0; color: #0f1115; border: 2px solid #0f1115; }
+.theme-desktop .brand-period { color: #1b3fb5; }
+.theme-desktop .record strong { color: #0f1115; }
+.theme-desktop .record { border-color: #868b92; }
+.theme-desktop .record .icon { color: #a06a00; }
+
+.theme-desktop :is(.icon-button, .primary-button) {
+  border: 2px solid #0f1115;
+  border-radius: 0;
+  background: #c4c7cb;
+  color: #0f1115;
+  box-shadow: var(--raised);
+}
+.theme-desktop .icon-button:hover:not(:disabled), .theme-desktop .primary-button:hover { background: #d8dadd; color: #0f1115; border-color: #0f1115; transform: none; box-shadow: var(--raised); }
+.theme-desktop :is(.icon-button, .primary-button):active, .theme-desktop .icon-button[aria-pressed="true"] { background: #b3b7bc; border-color: #0f1115; color: #0f1115; box-shadow: var(--sunken); transform: none; }
+.theme-desktop .primary-button { font-weight: 700; outline: 1px dotted #0f1115; outline-offset: -8px; }
+.theme-desktop button:focus-visible { outline: 2px dotted #0f1115; outline-offset: -7px; }
+
+.theme-desktop .console { border: 2px solid #0f1115; border-radius: 0; background: #c4c7cb; box-shadow: var(--raised); padding: 5px; }
+.theme-desktop .hud { border: 0; min-height: 56px; }
+.theme-desktop .stat { border-color: #868b92; }
+.theme-desktop .stat .icon, .theme-desktop .stat:nth-child(n) .icon { color: #1b3fb5; }
+.theme-desktop .stats dd { color: #0f1115; }
+.theme-desktop .arena { background: #0f767a; box-shadow: inset 0 0 0 2px #0f1115; }
+.theme-desktop .arena-corner, .theme-desktop .arena[data-state="ready"]::after { display: none; }
+/* Eski ekranın tarama çizgileri */
+.theme-desktop .arena::before { position: absolute; inset: 0; z-index: 1; content: ""; pointer-events: none; background: repeating-linear-gradient(0deg, #00000017 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 62%, #00000052); }
+
+/* Açılış: yanıt vermeyen bir pencere */
+.theme-desktop .intro {
+  width: min(430px, calc(100% - 28px));
+  padding: 44px 20px 18px;
+  border: 2px solid #0f1115;
+  background: #c4c7cb;
+  box-shadow: var(--raised), 9px 9px 0 -2px #c4c7cb, 9px 9px 0 0 #0f1115, 18px 18px 0 -2px #b3b7bc, 18px 18px 0 0 #0f1115;
+  transform: translate(-9px, -15%);
+}
+.theme-desktop .intro::before {
+  position: absolute;
+  inset: 5px 5px auto;
+  padding: 5px 9px;
+  content: "mindlag.exe (Yanıt vermiyor)";
+  background: linear-gradient(90deg, #1b3fb5, #4f7cf0);
+  color: #fff;
+  font-size: .84rem;
+  font-weight: 700;
+  text-align: left;
+}
+.theme-desktop .intro h1 { color: #0f1115; font-size: clamp(2.7rem, 8cqw, 4.2rem); filter: none; text-shadow: 3px 3px 0 #868b92; }
+.theme-desktop .intro h1 :is(span, em) { color: #1b3fb5; }
+.theme-desktop .intro p { margin: 13px 0 16px; color: #0f1115; }
+.theme-desktop .intro p strong { color: #0f1115; }
+.theme-desktop .key-hint, .theme-desktop .swipe-guide { color: #3a3f46; }
+.theme-desktop kbd { border: 1px solid #0f1115; border-radius: 0; background: #efefec; color: #0f1115; }
+
+.theme-desktop .lives svg { fill: #0c1710; stroke: #efe6d0; filter: drop-shadow(0 0 0 #0f1115) drop-shadow(1px 1px 0 #0f1115) drop-shadow(-1px -1px 0 #0f1115); }
+.theme-desktop .lives .is-lost { stroke: #7d7666; }
+.theme-desktop #i-life .alive { stroke: #62ff83; }
+.theme-desktop #i-life .lost { stroke: #ff5d6c; }
+.theme-desktop .run-cue > span { border: 2px solid #0f1115; border-radius: 0; background: #fffbd6; color: #0f1115; box-shadow: 4px 4px 0 #0000004d; }
+
+/* Duraklatma gri, kaybetme mavi ekran */
+.theme-desktop .arena[data-state="paused"] .state-overlay { background: #0f1115b8; color: #fff; }
+.theme-desktop .arena[data-state="paused"] .text-button { color: #fff; }
+.theme-desktop .arena[data-state="ended"] .state-overlay { background: #1636b4; color: #fff; font-family: var(--measure); }
+.theme-desktop .arena[data-state="ended"] .state-overlay h2 { padding: 4px 12px; background: #e6e8ee; color: #1636b4; font-size: clamp(1.5rem, 5cqw, 2.4rem); letter-spacing: 0; }
+.theme-desktop .state-overlay p { color: #fff; }
+.theme-desktop .state-overlay .new-record { color: #ffe36b; }
+.theme-desktop .results > div { color: #cfd9ff; }
+.theme-desktop .results strong { color: #fff; }
+.theme-desktop .results > div + div { border-color: #7f97ee; }
+.theme-desktop .arena[data-state="ended"] .key-hint { color: #cfd9ff; }
+
+
+.theme-desktop dialog { border: 2px solid #0f1115; border-radius: 0; background: #c4c7cb; color: #0f1115; box-shadow: var(--raised); }
+.theme-desktop .dialog-example { border: 2px solid #868b92; border-radius: 0; background: #fff; color: #0f1115; }
+
+@media (max-width: 505px) {
+  .theme-desktop .intro { padding: 42px 13px 14px; transform: translate(-9px, -27%); }
+}
+@media (max-height: 720px) and (max-width: 505px) {
+  .theme-desktop .intro { transform: translate(-9px, -13%); padding-bottom: 8px; }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .theme-desktop .topbar { min-height: 44px; }
+  .theme-desktop .hud { min-height: 40px; }
+  .theme-desktop .arena { height: clamp(150px, 64svh, 340px); }
+  .theme-desktop .intro { padding: 33px 14px 8px; transform: translate(-9px, 0); }
+  .theme-desktop .intro::before { padding: 2px 8px; }
+  .theme-desktop .intro h1 { font-size: 1.7rem; }
+}

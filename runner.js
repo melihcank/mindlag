@@ -7,10 +7,11 @@
 */
 const RUNNERS = { robot: "Robot", cat: "Kedi", shade: "Gölge" };
 
-function createRunner(ctx, motionPreference, kind = "robot") {
+function createRunner(ctx, motionPreference, kind = "robot", skin = {}) {
   const RAD = Math.PI / 180;
   const TURN = Math.PI * 2;
-  const NEON = "#dbff55", NEON_DIM = "#8da83e", BODY = "#1c122b", BODY_FAR = "#150d21";
+  const NEON = skin.shell ?? "#dbff55", NEON_DIM = skin.shellDim ?? "#8da83e", BODY = skin.body ?? "#1c122b", BODY_FAR = skin.bodyFar ?? "#150d21";
+  const EYE = skin.eye ?? NEON, SCREEN = skin.screen ?? "#170d25", TIP = skin.tip ?? "#ff83cd", GLOW = skin.glow ?? "#d5ff54";
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const mix = (a, b, t) => a + (b - a) * t;
   const ease = (t) => { const c = clamp(t, 0, 1); return c * c * (3 - 2 * c); };
@@ -245,7 +246,7 @@ function createRunner(ctx, motionPreference, kind = "robot") {
 
     function face(at, t, p, time, cheer) {
       const eye = (x, draw) => draw(x);
-      ctx.strokeStyle = ctx.fillStyle = NEON;
+      ctx.strokeStyle = ctx.fillStyle = EYE;
       ctx.lineWidth = 2.5;
       ctx.lineCap = ctx.lineJoin = "round";
       const stroke = (...points) => {
@@ -253,12 +254,12 @@ function createRunner(ctx, motionPreference, kind = "robot") {
         points.forEach((q, i) => { const s = at(...q); if (i) ctx.lineTo(...s); else ctx.moveTo(...s); });
         ctx.stroke();
       };
-      const oval = (x, y, rx, ry) => paint(cap(at(x, y - ry + rx), at(x, y + ry - rx), rx), NEON);
+      const oval = (x, y, rx, ry) => paint(cap(at(x, y - ry + rx), at(x, y + ry - rx), rx), EYE);
       const blink = !calm() && frac(time / 2.7) < .05;
       for (const x of [-2.5, 7]) {
         eye(x, () => {
           if (t.type === "knock" || t.type === "drop") {
-            ctx.strokeStyle = "#ff83cd";
+            ctx.strokeStyle = skin.cross ?? "#ff83cd";
             stroke([x - 2.6, -3], [x + 2.6, 3]); stroke([x + 2.6, -3], [x - 2.6, 3]);
           } else if (t.type === "back" && t.u < 1) oval(x, 0, 3.1, 3.1);
           else if (cheer) stroke([x - 3, 1.4], [x, -2.2], [x + 3, 1.4]);
@@ -299,14 +300,14 @@ function createRunner(ctx, motionPreference, kind = "robot") {
         if (wire.length) {
           group(chainParts(wire, x, 1, .9), NEON, BODY, .9);
           const tip = wire[wire.length - 1];
-          group([cap([x + tip.x, tip.y], [x + tip.x, tip.y], 3)], cheer ? "#ffffff" : "#ff83cd", BODY, 1);
+          group([cap([x + tip.x, tip.y], [x + tip.x, tip.y], 3)], cheer ? "#ffffff" : TIP, BODY, 1);
         }
         group([torso], BODY, NEON, 1.9);
         const light = at2([mix(j.hip[0], j.chest[0], .62) + 2, mix(j.hip[1], j.chest[1], .62)]);
-        paint(cap(light, light, 2.1), NEON);
+        paint(cap(light, light, 2.1), EYE);
         group([j.fn.leg, j.fn.shoe], NEON, BODY, 1.1);
         group([box(12.5, 9.5)], NEON, BODY, 1.3);
-        paint(box(9.6, 6.6, .8), "#170d25");
+        paint(box(9.6, 6.6, .8), SCREEN);
         face(at, t, p, time, cheer);
         group([j.an.arm, j.an.hand], NEON, BODY, 1.2);
       }
@@ -596,16 +597,16 @@ function createRunner(ctx, motionPreference, kind = "robot") {
     const reach = 38 / (1 + lift / 60);
     if (shown.lift > -30) {
       const shadow = ctx.createRadialGradient(x + shown.offset, 1, 1, x + shown.offset, 1, reach);
-      shadow.addColorStop(0, "#d5ff5466");
-      shadow.addColorStop(1, "#d5ff5400");
+      shadow.addColorStop(0, GLOW + "66");
+      shadow.addColorStop(1, GLOW + "00");
       ctx.fillStyle = shadow;
       ctx.fillRect(x + shown.offset - reach, -3, reach * 2, 8);
     }
-    const dashing = movement?.type === "dash" && time > movement.start && time < movement.end;
+    const dashing = (skin.trail || movement?.type === "dash") && movement && time > movement.start && time < movement.end;
     if (dashing && !calm()) {
       for (let i = 3; i > 0; i--) {
         ctx.globalAlpha = .2 - i * .04;
-        figure.draw(shown, put, x - i * 16, { ...now, ghost: "#70ebeb" });
+        figure.draw(shown, put, x - i * 16, { ...now, ghost: skin.ghost ?? "#70ebeb" });
       }
       ctx.globalAlpha = 1;
     }

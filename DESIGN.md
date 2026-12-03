@@ -59,10 +59,6 @@ components:
     textColor: "{colors.muted}"
     rounded: "{rounded.square-control}"
     size: "38px"
-  button-move:
-    backgroundColor: "#15101f"
-    rounded: "10px"
-    padding: "10px 13px"
   keycap:
     backgroundColor: "#1f162b"
     textColor: "#e4d8f0"
@@ -76,13 +72,13 @@ components:
 
 **Creative North Star: "Gece vardiyasında endüstriyel çatı"**
 
-Mor gece silüeti, metal çatı çizgileri ve asit yeşili koşucu sahnenin kimliğini kurar. Sakin üst skor şeridi ve koyu hamle düğmeleri dikkati parkurda tutar.
+Mor gece silüeti, metal çatı çizgileri ve asit yeşili koşucu sahnenin kimliğini kurar. Sakin üst skor şeridi dikkati parkurda tutar.
 
-Canvas 2D pist, engeller ve koşucuyu çizer. Başlangıç, koşu mesajı ve durum ekranları sahnenin üzerinde HTML katmanları olarak yer alır. Klavye ve dokunma aynı hamle düğmelerini paylaşır.
+Canvas 2D pist, engeller ve koşucuyu çizer. Başlangıç, koşu mesajı ve durum ekranları sahnenin üzerinde HTML katmanları olarak yer alır. Hamleler klavyeyle veya kaydırarak verilir; ekranda hamle düğmesi yoktur.
 
 **Key Characteristics**
 
-- Yerel şehir görseli ve mor tonlarla katmanlanan arena
+- Köşeli, konturu olmayan siluetlerden katmanlı şehir
 - İtalik, köşeli oyun adı ve sabit aralıklı sayaçlar
 - Renk, silüet ve okla tanınan dört engel
 
@@ -90,7 +86,7 @@ Canvas 2D pist, engeller ve koşucuyu çizer. Başlangıç, koşu mesajı ve dur
 
 Asit yeşili ana eylemi, koşucuyu ve rekoru vurgular. Lavanta alçak duvarı, pembe sarkan bloğu, turkuaz geniş boşluğu, turuncu sallanan gülleyi tanımlar. Arena çiziminde bu dört ton parlak kontur ve koyu dolgu olarak kullanılır. Soluk lavanta etiketleri, kırık beyaz metni ve koyu mor kenar çizgileri HUD hiyerarşisini oluşturur.
 
-**Hamle renkleri kuralı.** Her engelin rengi, ok yönü ve silüeti ilgili düğmenin simgesini ve adını destekler.
+**Hamle renkleri kuralı.** Her engelin rengi, ok yönü ve silüeti ana ekran ve yardımdaki adını destekler.
 
 ## Typography
 
@@ -98,11 +94,11 @@ Yerel Chakra Petch, açılış logosunda kalın italik (700) kullanılır. Durum
 
 ## Layout
 
-Arena ve dört hamle düğmesi ortalanmış bir gövdeyi paylaşır (en çok 1180 px). HUD üstte skor, kombo ve hızı tek sıra halinde gösterir. Hamle düğmeleri arenanın altında dört eşit sütunda kalır. Dar ekranda (505 px ve altı) simge, hamle adı ve engel adı dikey dizilir, klavye ipuçları gizlenir. Kısa yatay ekranda (510 px yüksekliğe kadar) arena, üst şerit ve düğme yükseklikleri sıkışır.
+Arena ortalanmış gövdeyi doldurur (en çok 1180 px). HUD üstte skor, kombo ve hızı tek sıra halinde gösterir. Kısa yatay ekranda üst şeritler incelir, arena kalan alanı alır.
 
 ## Elevation & Depth
 
-Yerel şehir görselinin üzerine mor gradyanlar gelir. Ön plandaki metal pist ince ışık çizgileri ve koyulaşan bir yüzle derinlik kazanır. Açılış logosu ve ana düğme yumuşak gölgeyle ayrışır. Duraklama ve sonuç ekranlarında yarı saydam koyu perde arka planı geri çeker.
+Şehir üç katmanda, parkurdan yavaş akar. Binalar konturu olmayan, köşeli ve birbirinden farklı düz siluetlerdir; uzaktakiler ufkun rengine yaklaşır. Kalın kontur ve yuvarlak köşe yalnızca robot, engel ve zemindedir. Açılış logosu ve ana düğme yumuşak gölgeyle ayrışır. Duraklama ve sonuç ekranlarında yarı saydam koyu perde arka planı geri çeker.
 
 ## Shapes
 
@@ -112,12 +108,11 @@ Arenanın ince köşe işaretleri ve çatı çizgileri köşeli bir çerçeve ku
 
 - **Ana düğme.** Asit yeşili zemin, koyu yazı ve dolu simgeyle koşuyu başlatır, sürdürür veya yineler. İşaretçi üzerinde hafif yükselir, basınca aşağı iner.
 - **Simge düğmesi.** İnce kenarlı karede çizgi simge kullanır. Ses, yardım ve duraklatma düğmelerinde simgenin erişilebilir adı bulunur. İşaretçi veya basılı durum zemin ve kenarı aydınlatır.
-- **Hamle düğmesi.** Renkli simge zeminini hamle adı, engel adı ve geniş ekranda tuş işareti tamamlar. Üzerine gelindiğinde ve hamle girdisi alındığında kenar ilgili renge yaklaşır.
 - **Koşu mesajı.** Üstte yalnızca ilk engel açıklaması ve doğru hamle puanı görünür. Sıradaki engelde işaret, yazı veya süre çubuğu gösterilmez.
 - **Hareket azaltma.** Sistem tercihi CSS geçişlerini, atmosfer parçacıklarının kaymasını ve koşucunun izini kapatır. Hamle, çarpışma sinyalleri çalışmaya devam eder.
 
 ## Do's and Don'ts
 
 - **Do** Klavye odağını koyu zemin üzerinde yeşil çizgiyle göster.
-- **Do** Dört engelin anlamını şekil, ok ve düğme metniyle destekle.
+- **Do** Dört engelin anlamını şekil ve yardım metniyle destekle.
 - **Don't** Aktif uyarıda hatırlanması gereken hamlenin adını gösterme.

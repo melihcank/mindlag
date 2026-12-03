@@ -9,9 +9,19 @@
   <title>MINDLAG — Refleks ve hafıza parkuru</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=5">
-  <script defer src="runner.js?v=10"></script>
-  <script defer src="game.js?v=21"></script>
+  <script>
+    // Ana görünüm donan bilgisayardır; ?tema=sehir neon şehri açar.
+    if (new URLSearchParams(location.search).get("tema") !== "sehir") {
+      document.documentElement.classList.add("theme-desktop");
+      document.querySelector('meta[name="theme-color"]').content = "#c4c7cb";
+    }
+  </script>
+  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="desktop.css?v=4">
+  <script defer src="runner.js?v=11"></script>
+  <script defer src="scene.js?v=4"></script>
+  <script defer src="desktop.js?v=1"></script>
+  <script defer src="game.js?v=29"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -31,11 +41,7 @@
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
-    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3"/></symbol>
-    <symbol id="i-jump" viewBox="0 0 24 24"><path d="M3 19h6v-5h4V9h8m-5-5h5v5m0-5-7 7"/></symbol>
-    <symbol id="i-slide" viewBox="0 0 24 24"><path d="M3 6h18M6 10v4h10m-3-3 3 3-3 3m-8 3h14"/></symbol>
-    <symbol id="i-dash" viewBox="0 0 24 24"><path d="M3 7h10m-7 5h10M3 17h10m3-10 5 5-5 5"/></symbol>
-    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01m3.3 0h.01m3.3 0h.01m3.3 0h.01M8 14h8"/></symbol>
+    <symbol id="i-life" viewBox="0 0 30 25"><rect x="2.5" y="2.5" width="25" height="20" rx="5"/><path class="alive" d="M11 10v5m8-5v5"/><path class="lost" d="m9 10 4 5m0-5-4 5m8-5 4 5m0-5-4 5"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2 5m-3-2v-5h5"/></symbol>
   </svg>
@@ -89,9 +95,12 @@
           <p>Bir önceki engeli hatırla. <strong>Onun hamlesini yap.</strong></p>
           <button class="primary-button" id="start" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Koşuya başla</button>
           <div class="key-hint"><kbd>ENTER</kbd> ile başlat</div>
-          <div class="swipe-guide"><span>Parkurda kaydır</span><span>← Geri sıçra · ↑ Zıpla · ↓ Kay · → Atıl</span></div>
+          <div class="swipe-guide"><span>← <b data-obstacle="back"></b></span><span>↑ <b data-obstacle="jump"></b></span><span>↓ <b data-obstacle="slide"></b></span><span>→ <b data-obstacle="dash"></b></span></div>
         </div>
 
+        <div class="lives" id="lives" role="img" aria-label="3 hak kaldı" hidden>
+          <svg viewBox="0 0 30 25"><use href="#i-life"/></svg><svg viewBox="0 0 30 25"><use href="#i-life"/></svg><svg viewBox="0 0 30 25"><use href="#i-life"/></svg>
+        </div>
         <div class="run-cue" id="cue" hidden>
           <span id="cue-text"></span>
         </div>
@@ -114,34 +123,6 @@
         <noscript><p class="no-script">Oynamak için JavaScript’i etkinleştir.</p></noscript>
       </div>
     </section>
-
-    <section class="controls" aria-label="Hamleler">
-      <button class="move back" data-move="back" type="button" aria-keyshortcuts="ArrowLeft A">
-        <span class="move-icon"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></span>
-        <span class="move-copy"><strong>Geri sıçra</strong><span>Sallanan gülle</span></span>
-        <kbd aria-label="Sol ok"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></kbd>
-      </button>
-      <button class="move jump" data-move="jump" type="button" aria-keyshortcuts="ArrowUp Space W">
-        <span class="move-icon"><svg class="icon" aria-hidden="true"><use href="#i-jump"/></svg></span>
-        <span class="move-copy"><strong>Zıpla</strong><span>Alçak duvar</span></span>
-        <kbd aria-label="Yukarı ok"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></kbd>
-      </button>
-      <button class="move slide" data-move="slide" type="button" aria-keyshortcuts="ArrowDown S">
-        <span class="move-icon"><svg class="icon" aria-hidden="true"><use href="#i-slide"/></svg></span>
-        <span class="move-copy"><strong>Kay</strong><span>Sarkan engel</span></span>
-        <kbd aria-label="Aşağı ok"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></kbd>
-      </button>
-      <button class="move dash" data-move="dash" type="button" aria-keyshortcuts="ArrowRight D">
-        <span class="move-icon"><svg class="icon" aria-hidden="true"><use href="#i-dash"/></svg></span>
-        <span class="move-copy"><strong>Atıl</strong><span>Geniş boşluk</span></span>
-        <kbd aria-label="Sağ ok"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></kbd>
-      </button>
-    </section>
-
-    <footer class="console-footer">
-      <span><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg> Klavye, hamle düğmeleri veya kaydırma</span>
-      <button id="help-footer" type="button">Nasıl oynanır? <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
-    </footer>
   </main>
 
   <dialog id="instructions" aria-labelledby="instructions-title">
@@ -150,18 +131,18 @@
       <form method="dialog"><button class="icon-button" aria-label="Kapat" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
     </div>
     <ol>
-      <li>İlk engel otomatik geçilir. Hamlesini aklında tut.</li>
+      <li>Üç hakkın var. İlk engel otomatik geçilir, hamlesini aklında tut. Hak kaybedince de sıradaki engel otomatik geçilir.</li>
       <li>Bir engeli geçer geçmez sıradaki engel için komut verebilirsin. <strong>Önceki engelin</strong> hamlesini seç. Verdiğin komutu değiştiremezsin.</li>
       <li>10 engel geçince <strong>ikililer</strong>, 10 engel daha geçince <strong>üçlüler</strong> başlar. Önceki engelde kaç parça gördüysen o kadar hamleyi aynı sırayla ver.</li>
     </ol>
     <p class="dialog-example">Örneğin ilk engel alçak duvar, ikinci engel sarkan bir bloksa ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.</p>
-    <p class="dialog-swipe">Dokunmatik ekranda parkurun üzerinde sola, yukarı, aşağı veya sağa kaydır.</p>
+    <p class="dialog-swipe">Telefonda parkurun üzerinde bu yönlere kaydır. Bilgisayarda ok tuşlarına bas.</p>
     <p class="dialog-keys">
-      <kbd aria-label="Sol ok"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></kbd> geri sıçra
-      <kbd aria-label="Yukarı ok"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></kbd> zıpla
-      <kbd aria-label="Aşağı ok"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></kbd> kay
-      <kbd aria-label="Sağ ok"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></kbd> atıl
-      <kbd>ESC</kbd> duraklat
+      <span><kbd aria-label="Sol ok"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></kbd> <b data-obstacle="back"></b>: geri sıçra</span>
+      <span><kbd aria-label="Yukarı ok"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></kbd> <b data-obstacle="jump"></b>: zıpla</span>
+      <span><kbd aria-label="Aşağı ok"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></kbd> <b data-obstacle="slide"></b>: kay</span>
+      <span><kbd aria-label="Sağ ok"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></kbd> <b data-obstacle="dash"></b>: atıl</span>
+      <span><kbd>ESC</kbd> duraklat</span>
     </p>
   </dialog>
   <div class="sr-only" id="announcement" aria-live="polite"></div>

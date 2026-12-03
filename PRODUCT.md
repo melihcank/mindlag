@@ -12,8 +12,8 @@ Prototip için seçilen uygulama biçimi bağımlılıksız HTML, CSS, JavaScrip
 
 ## Product Purpose
 
-MINDLAG refleks, kısa süreli hafıza ve içgüdü kontrolüne dayanan bir 2D parkur oyunudur. Karakter kendiliğinden koşar. Oyuncu gördüğü engeli hafızasına alır ve bir önceki engelin gerektirdiği hamleyi yapar.
+Ana görünüm, 90'lardan kalma hayali ve donan bir bilgisayar masaüstüdür (desktop.js, desktop.css). Neon şehir görünümü ?tema=sehir ile açılır. MINDLAG refleks, kısa süreli hafıza ve içgüdü kontrolüne dayanan bir 2D parkur oyunudur. Karakter kendiliğinden koşar. Oyuncu gördüğü engeli hafızasına alır ve bir önceki engelin gerektirdiği hamleyi yapar.
 
 ## Capabilities and Constraints
 
-Alçak duvar zıplamayı, sarkan engel kaymayı, boşluk atılmayı ve sallanan gülle geri sıçramayı temsil eder. Doğru hamle mevcut engeli dönüştürür. Sonsuz parkur rastgele engeller üretir ve hızlanır. İlk 10 engel tekli, sonraki 10 engel ikili, sonrası üçlüdür; sıradaki engelde önceki engelin hamleleri aynı sırayla istenir. Skor, seri, yerel rekor ve hızlı yeniden başlatma ilk prototipin parçasıdır. İki önceki engel, sahte engeller ve değişken kurallar sonraki sürümler için değerlendirilebilir.
+Alçak duvar zıplamayı, sarkan engel kaymayı, boşluk atılmayı ve sallanan gülle geri sıçramayı temsil eder. Doğru hamle mevcut engeli dönüştürür. Sonsuz parkur rastgele engeller üretir ve hızlanır. İlk 10 engel tekli, sonraki 10 engel ikili, sonrası üçlüdür; sıradaki engelde önceki engelin hamleleri aynı sırayla istenir. Oyuncunun üç hakkı vardır; hak kaybında sıradaki engel otomatik geçilir. Her doğru hamle bir puandır, seriler ek puan getirir. Skor, seri, yerel rekor ve hızlı yeniden başlatma ilk prototipin parçasıdır. İki önceki engel, sahte engeller ve değişken kurallar sonraki sürümler için değerlendirilebilir.
