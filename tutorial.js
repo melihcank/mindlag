@@ -18,6 +18,7 @@ const guide = (() => {
 
   const view = { moving: false, pace: 1, mood: null, sink: 0, frozen: false, shakeAt: -9 };
   let story, copies = [], line = "", typed = 0, tapped = false, waiting = false, command = null;
+  let demo = null, hurry = false; // gösterilen hamleyi oyuncu da yaparsa robot beklemeden uygular
 
   /* ---------- Balon ---------- */
   function show(words) {
@@ -65,13 +66,13 @@ const guide = (() => {
   function* say(words, mood = "talk") {
     show(words);
     view.mood = mood;
-    tapped = false;
-    while (typed < line.length && !tapped) yield;
+    tapped = hurry = false;
+    while (typed < line.length && !tapped && !hurry) yield;
     typed = line.length;
     paintText();
     tapped = false;
     let left = 1.3 + words.length * .032;
-    while (left > 0 && !tapped) left -= yield;
+    while (left > 0 && !tapped && !hurry) left -= yield;
     hide();
     view.mood = null;
     yield* wait(.3);
@@ -205,7 +206,9 @@ const guide = (() => {
     for (const type of ["jump", "slide", "back", "dash"]) {
       const item = add(type);
       yield* travel(item.distance - 215);
+      demo = type;
       yield* say(WORDS[type].show + ": " + keyOf(type) + ".", "show");
+      demo = null;
       yield* perform(item, type);
       yield* travel(run.distance + 30);
     }
@@ -370,7 +373,7 @@ const guide = (() => {
     };
     Object.assign(view, { moving: false, pace: 1, mood: "peek", sink: 78, frozen: false, shakeAt: -9 });
     copies = [];
-    command = null;
+    command = demo = null;
     waiting = false;
     keys.hidden = true;
     hide();
@@ -412,6 +415,7 @@ const guide = (() => {
 
   /* Yalnızca sıra oyuncudayken hamle sayılır. */
   function input(type) {
+    if (demo === type) hurry = true;
     if (!waiting || command) return;
     command = type;
     burst(runnerX / scale - 4, 66, "#ffffff", 5);
