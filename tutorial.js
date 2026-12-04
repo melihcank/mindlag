@@ -99,6 +99,7 @@ const guide = (() => {
     while (remaining(item) > moveLead(type)) advance(yield);
     item.chosen = type;
     item.transformAt = run.time;
+    scatter(item);
     run.flash = { at: run.time, color: shapes[type].color };
     animateMove(type, remaining(item));
     while (run.time < run.movement.end || run.distance < item.distance + shapes[type].width + 20) {
@@ -367,9 +368,9 @@ const guide = (() => {
     const share = guide.share();
     run = {
       time: 0, distance: 54 - width * share / scale, tail: 0, generated: 1, obstacles: [], index: 0,
-      memory: null, score: 0, combo: 0, cleared: 0, initialBest: best,
+      memory: null, score: 0, combo: 0, cleared: 0, stageCleared: 0, pace: 1, initialBest: best,
       movement: null, flash: null, feedback: null, particles: [], fall: null, cheerAt: -9,
-      bestCombo: 0, lives: maxLives, skipped: 0, seedHint: "", blinkUntil: -1
+      bestCombo: 0, lives: maxLives, seedHint: "", blinkUntil: -1
     };
     Object.assign(view, { moving: false, pace: 1, mood: "peek", sink: 78, frozen: false, shakeAt: -9 });
     copies = [];

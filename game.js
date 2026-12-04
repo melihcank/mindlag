@@ -47,12 +47,15 @@ for (const item of document.querySelectorAll("[data-obstacle]")) item.textConten
 const accent = theme ? "#ffffff" : "#dbff55";
 const baseSpeed = 328;
 /*
-  Aşamalar: ilk 10 engel tekli, sonraki 10 ikili, sonrası üçlüdür.
+  Aşamalar puana bağlıdır: 100 puana kadar tekli, 300 puana kadar ikili, sonrası üçlüdür.
+  Her aşama başlangıç hızıyla açılır ve geçilen her hedefle biraz hızlanır.
   Çoklu engelin parçaları arka arkaya gelir; sıradaki engelde hamleler aynı sırayla istenir.
   Deneme için ?asama=2 ikiliden, ?asama=3 üçlüden başlatır.
 */
-const stageLength = 10;
-const maxStage = 3;
+const stagePoints = [0, 100, 300];
+const maxStage = stagePoints.length;
+const paceStep = .03;
+const paceRise = 1.45;
 const stageParam = new URLSearchParams(location.search).get("asama");
 const firstStage = /^[123]$/.test(stageParam ?? "") ? Number(stageParam) : 1;
 const groupNames = [null, "engel", "ikili", "üçlü"];
@@ -212,7 +215,16 @@ function announce(message) {
 }
 
 function pace() {
-  return 1 + Math.min(run.cleared * .067, 1.45);
+  return run.pace;
+}
+
+/* Hız yalnızca hamle aralarında değişir; hamle ortasında değişse robot engele denk gelmezdi. */
+function stepPace(delta) {
+  if (run.movement && run.time < run.movement.end) return;
+  const target = 1 + Math.min(run.stageCleared * paceStep, paceRise);
+  const before = run.pace.toFixed(1);
+  run.pace = clamp(target, run.pace - delta * 1.6, run.pace + delta * .3);
+  if (run.pace.toFixed(1) !== before) updateScore();
 }
 
 function worldSpeed() {
@@ -239,21 +251,34 @@ function part(original, distance) {
   return { original, distance, number: run.generated, chosen: null, gone: false, transformAt: 0 };
 }
 
+let openingType = null; // son koşunun ilk engeli
+
 function randomType(except) {
   const types = Object.keys(shapes).filter((type) => type !== except);
   return types[Math.floor(Math.random() * types.length)];
 }
 
-/* Otomatik geçilen 0. engel hedef sayılmaz. */
-function stageOf(number) {
-  return Math.min(maxStage, firstStage + Math.floor(Math.max(0, number - 1) / stageLength));
+function stageNow() {
+  return Math.max(firstStage, stagePoints.filter((points) => run.score >= points).length);
+}
+
+/* Ekranda olmayan engeller güncel aşamaya göre yeniden üretilir; görünenler olduğu gibi kalır. */
+function renewAhead() {
+  const visible = (width - runnerX) / scale + 120;
+  while (run.obstacles.length - run.index > 1 && run.obstacles.at(-1).distance - run.distance > visible) {
+    run.obstacles.pop();
+    run.generated--;
+  }
+  run.tail = run.obstacles.at(-1).distance;
+  while (run.obstacles.length - run.index < 4) addObstacle();
 }
 
 function addObstacle() {
   const number = run.generated++;
-  const types = [number === 0 ? "jump" : randomType(number === 1 ? "jump" : null)];
-  // Can kaybında atlanan engeller hedef sayılmaz; aşama yine de geriye düşmez.
-  const size = Math.max(stageOf(number - run.skipped), run.obstacles.at(-1)?.types.length ?? 1);
+  // Koşu her seferinde başka engelle açılır; ilk soru da açılışın aynısı olmaz.
+  const types = [randomType(number < 2 ? openingType : null)];
+  if (number === 0) openingType = types[0];
+  const size = stageNow();
   while (types.length < size) types.push(randomType(types.at(-1)));
   // Önceki engelin görünen veya istenen parçaları kadar yer açılır.
   const longest = Math.max(1, ...run.obstacles.slice(-2).map((obstacle) => obstacle.types.length));
@@ -270,9 +295,9 @@ function start() {
   if (state === "guide") guide.markDone();
   run = {
     time: 0, distance: 0, tail: 0, generated: 0, obstacles: [], index: 0,
-    memory: null, score: 0, combo: 0, cleared: 0, initialBest: best,
+    memory: null, score: 0, combo: 0, cleared: 0, stageCleared: 0, pace: 1, initialBest: best,
     movement: null, flash: null, feedback: null, particles: [], fall: null, cheerAt: -9,
-    bestCombo: 0, lives: maxLives, skipped: 0, seedHint: firstHint, blinkUntil: -1
+    bestCombo: 0, lives: maxLives, seedHint: firstHint, blinkUntil: -1
   };
   runner.reset();
   for (let count = 0; count < 4; count++) addObstacle();
@@ -386,21 +411,14 @@ function respawn() {
   for (const item of failed.parts.slice(failed.done)) {
     item.gone = true;
     item.transformAt = run.time;
+    scatter(item);
   }
   run.fall = null;
   run.movement = null;
   run.memory = null;
   run.index++;
-  run.skipped += 2;
 
-  // Ekranda olmayan engeller yeni hedef sayısına göre yeniden üretilir.
-  const visible = (width - runnerX) / scale + 120;
-  while (run.obstacles.length - run.index > 1 && run.obstacles.at(-1).distance - run.distance > visible) {
-    run.obstacles.pop();
-    run.generated--;
-  }
-  run.tail = run.obstacles.at(-1).distance;
-  while (run.obstacles.length - run.index < 4) addObstacle();
+  renewAhead();
 
   // Sıradaki engel kendi parçalarıyla oynanır.
   const next = run.obstacles[run.index];
@@ -485,6 +503,7 @@ function performCommand(obstacle) {
   }
   target.chosen = input;
   target.transformAt = run.time;
+  scatter(target);
   // Fazla parça hemen silinmez: oyuncu ezberleyebilsin diye robot varmadan az önce kaybolur.
   if (step === run.memory.length - 1) {
     for (const extra of obstacle.parts.slice(step + 1)) extra.spare = true;
@@ -545,6 +564,8 @@ function passPart(obstacle) {
     run.bestCombo = Math.max(run.bestCombo, run.combo);
     run.cheerAt = run.time;
     run.cleared++;
+    run.stageCleared++;
+    const stage = stageNow();
     // Her hamle 1 puan; 5 hedeflik her kesintisiz seri +1 ekler (en çok +4).
     const points = needed + Math.min(4, Math.floor((run.combo - 1) / 5));
     run.score += points;
@@ -554,6 +575,13 @@ function passPart(obstacle) {
     }
     run.feedback = { text: [null, "Doğru hamle!  +", "İkili tamam!  +", "Üçlü tamam!  +"][needed] + points, until: run.time + .7 };
     soundEffect("correct");
+    if (stageNow() > stage) {
+      run.stageCleared = 0;
+      renewAhead();
+      run.feedback = { text: stagePoints[stage] + " puan! Sırada " + [null, null, "ikililer", "üçlüler"][stage + 1] + " var, hız başa döndü.", until: run.time + 2.4 };
+      announce(run.feedback.text);
+      soundEffect("seed");
+    }
     updateScore();
   }
   addObstacle();
@@ -581,6 +609,7 @@ function step(delta) {
     opening.transformAt = run.time;
     animateMove(opening.chosen, remaining(opening));
   }
+  stepPace(delta);
   breakWalls();
   if (remaining(obstacle.parts[obstacle.done]) <= 0) {
     passPart(obstacle);
@@ -592,6 +621,7 @@ function step(delta) {
     if (!item.spare || item.gone || remaining(item) > .2) continue;
     item.gone = true;
     item.transformAt = run.time;
+    scatter(item);
   }
   if (state !== "running") return;
   if (run.index > 1 && run.obstacles[0].distance + (maxStage - 1) * comboGap < run.distance - 260) {
@@ -690,14 +720,70 @@ function obstacleAngle(obstacle, time) {
   return idle * (1 - caught) + swingAngle(-remaining(obstacle) / moveTempo("back"), moveTempo("back")) * caught;
 }
 
-function drawObstacle(type, x, opacity = 1, angle = 0, broken = false) {
-  const { color, dark, width: w } = shapes[type];
+/*
+  Doğru hamlede eski engel tamamen yok olur, yerine öncekinin engeli oluşur.
+  "out" eskinin yok oluşu (0-1), "grow" yeninin oluşudur; 1'i biraz geçip yerine oturur.
+*/
+function changeOf(item) {
+  if (!item.gone && (!item.chosen || item.chosen === item.original) || motionPreference.matches) return null;
+  const age = (run.time - item.transformAt) / (.16 * moveTempo("jump"));
+  if (age >= 1.5) return null;
+  const from = item.original ? 1 / 3 : 0;
+  const left = 1 - clamp((age - from) / (1 - from), 0, 1);
+  return {
+    out: item.original ? clamp(age * 3, 0, 1) : 1,
+    grow: age < 1 ? 1.08 * (1 - left ** 3) : 1 + .08 * ((1.5 - age) / .5) ** 2
+  };
+}
+
+/* Zemindeki boşluğun açıklığı: 0 kapalı, 1 açık */
+function gapOpening(item, change) {
+  if (change && change.out < 1) return item.original === gapType ? 1 - change.out : 0;
+  if (item.gone || (item.chosen ?? item.original) !== gapType) return 0;
+  return change ? change.grow : 1;
+}
+
+/* Yok olan engelden geriye havada kısa süre asılı kalan pikseller */
+function scatter(item) {
+  if (!item.original || item.chosen === item.original || motionPreference.matches) return;
+  const type = item.original;
+  const [left, top, w, h, count] = {
+    jump: [0, -4, shapes.jump.width, 12, 10],
+    slide: [0, -128, shapes.slide.width, 100, 16],
+    dash: [0, -wallHeight, shapes.dash.width, wallHeight, 18],
+    back: [12, -82, 36, 60, 14]
+  }[type];
+  const colors = theme ? theme.pixels[type] : [shapes[type].color];
+  const x = runnerX / scale + item.distance - run.distance;
+  for (let index = 0; index < count; index++) {
+    const px = Math.random(), py = (index + Math.random()) / count;
+    run.particles.push({
+      x: x + left + px * w, y: top + py * h, color: colors[index % colors.length], at: run.time, from: run.distance,
+      duration: .3 + Math.random() * .25, vx: (px - .5) * 130, vy: -20 - Math.random() * 60, fall: 60,
+      size: theme ? 4 + index % 3 * 2 : 3 + index % 3
+    });
+  }
+}
+
+function drawObstacle(type, x, angle = 0, { broken = false, out = 0, grow = 1 } = {}) {
+  const { color, dark, width } = shapes[type];
+  let w = width;
   ctx.save();
-  ctx.globalAlpha = opacity;
   ctx.translate(x, 0);
+  if (type === gapType) {
+    w *= out ? 1 - out : grow;
+    ctx.translate((width - w) / 2, 0);
+  } else if (!theme) {
+    // Asılı engel yukarıdan, duvar yerden büyür.
+    const anchor = type === "dash" ? 0 : type === "slide" ? -137 : -pendulum.height;
+    ctx.globalAlpha = 1 - out;
+    ctx.translate(width / 2, anchor);
+    ctx.scale(Math.min(1, grow) * (1 - out * .3), grow * (1 - out * .3));
+    ctx.translate(-width / 2, -anchor);
+  }
   if (theme) {
     const pivot = state === "ready" ? 112 : pendulum.height;
-    theme.obstacle(type, w, { angle, pivot, length: pivot - (pendulum.height - pendulum.length), broken, wallHeight });
+    theme.obstacle(type, w, { angle, pivot, length: pivot - (pendulum.height - pendulum.length), broken, wallHeight, out, grow });
   } else if (type === wallType && broken) {
     // Kırılan duvardan geriye yerdeki moloz kalır.
     for (const [rx, ry, rw] of [[-4, -8, 15], [14, -11, 18], [36, -7, 12]]) inkPanel(rx, ry, rw, 9, 3, color, dark);
@@ -788,7 +874,8 @@ function drawParticles() {
   for (const particle of run.particles) {
     const age = run.time - particle.at;
     ctx.globalAlpha = clamp(1 - age / particle.duration, 0, 1);
-    rectangle(particle.x + particle.vx * age, particle.y + particle.vy * age + age ** 2 * 185, particle.size, particle.tall ?? particle.size, particle.color);
+    const drift = particle.from === undefined ? 0 : run.distance - particle.from; // dünyayla birlikte kayar
+    rectangle(particle.x - drift + particle.vx * age, particle.y + particle.vy * age + age ** 2 * (particle.fall ?? 185), particle.size, particle.tall ?? particle.size, particle.color);
   }
   ctx.globalAlpha = 1;
 }
@@ -828,30 +915,21 @@ function draw() {
   scene.backdrop(worldWidth, floorY / scale, scroll, run?.obstacles[run.index]?.types.length ?? 1, time);
   let groundStart = 0;
   for (const obstacle of display) {
-    const type = obstacle.gone ? null : obstacle.chosen ?? obstacle.original;
-    if (type !== gapType) continue;
-    scene.track(groundStart, obstacle.x, depth, state === "ready" ? 0 : scroll);
-    groundStart = Math.max(groundStart, obstacle.x + shapes[gapType].width);
+    const open = gapOpening(obstacle, changeOf(obstacle));
+    if (open <= 0) continue;
+    const middle = obstacle.x + shapes[gapType].width / 2;
+    const half = shapes[gapType].width * open / 2;
+    scene.track(groundStart, middle - half, depth, state === "ready" ? 0 : scroll);
+    groundStart = Math.max(groundStart, middle + half);
   }
   scene.track(groundStart, worldWidth, depth, state === "ready" ? 0 : scroll);
   for (const obstacle of display) {
-    if ((obstacle.chosen || obstacle.gone) && !motionPreference.matches) {
-      const morph = clamp((run.time - obstacle.transformAt) / (.16 * moveTempo("jump")), 0, 1);
-      if (morph < 1) {
-        if (obstacle.original && obstacle.original !== gapType) drawObstacle(obstacle.original, obstacle.x, 1 - morph, obstacleAngle(obstacle, time));
-        if (theme && obstacle.original && obstacle.original !== gapType) {
-          // Donan pencere izi: eski engel geride kopyalar bırakarak silinir.
-          for (let copy = 4; copy > 0; copy--) {
-            ctx.save();
-            ctx.translate(copy * 9, -copy * 8);
-            drawObstacle(obstacle.original, obstacle.x, (1 - morph) * (.62 - copy * .1), obstacleAngle(obstacle, time));
-            ctx.restore();
-          }
-        }
-        if (!theme) line(obstacle.x - 12, -8 - morph * 91, obstacle.x + 91, -8 - morph * 91, "#e3ff8d", ink.line);
-      }
+    const change = changeOf(obstacle);
+    const angle = obstacleAngle(obstacle, time);
+    if (change && change.out < 1) drawObstacle(obstacle.original, obstacle.x, angle, { out: change.out });
+    else if (!obstacle.gone && (change?.grow ?? 1) > 0) {
+      drawObstacle(obstacle.chosen ?? obstacle.original, obstacle.x, angle, { broken: Boolean(obstacle.brokenAt), grow: change?.grow });
     }
-    if (!obstacle.gone) drawObstacle(obstacle.chosen ?? obstacle.original, obstacle.x, 1, obstacleAngle(obstacle, time), Boolean(obstacle.brokenAt));
   }
   const blinking = run && state === "running" && run.time < run.blinkUntil && !motionPreference.matches;
   if (state === "guide") guide.drawCopies(x);

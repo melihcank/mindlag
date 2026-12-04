@@ -244,15 +244,40 @@ function createDesktopTheme(ctx, motionPreference) {
   }
 
   /* Güvenlik duvarı: menü ve pencerelerden rengiyle ayrılır, çatlağı kırılabileceğini söyler. */
-  function firewall(w, height) {
-    rect(5, -height + 5, w + 2, height - 5, "#00000055");
-    rect(-2.4, -height - 2.4, w + 4.8, height + 3, G.ink);
-    rect(0, -height, w, height, "#5b2410");
+  function firewall(w, height, out, grow) {
     const rows = 12, step = height / rows;
-    for (let row = 0; row < rows; row++) {
-      const y = -height + row * step + 1;
-      const cut = row % 2 ? [0, w * .3, w * .72, w] : [0, w * .5, w];
-      for (let k = 0; k < cut.length - 1; k++) brick(cut[k] + 1, y, cut[k + 1] - cut[k] - 2, step - 2, BRICKS[(row + k) % 3]);
+    const each = (paint) => {
+      for (let row = 0; row < rows; row++) {
+        const cut = row % 2 ? [0, w * .3, w * .72, w] : [0, w * .5, w];
+        for (let k = 0; k < cut.length - 1; k++) {
+          paint(cut[k] + 1, -height + row * step + 1, cut[k + 1] - cut[k] - 2, step - 2, BRICKS[(row + k) % 3], row);
+        }
+      }
+    };
+    if (out) {
+      // Tuğlalar birbirinden ayrılıp küçülür.
+      const size = 1 - out * .7;
+      each((x, y, bw, bh, tone) => {
+        const cx = x + bw / 2, cy = y + bh / 2;
+        brick(cx + (cx - w / 2) * out * 1.3 - bw * size / 2, cy + (cy + height / 2) * out * .18 - bh * size / 2, bw * size, bh * size, tone);
+      });
+      return;
+    }
+    // Tuğlalar alttan üste dizilir; biten duvar bir an uzayıp yerine oturur.
+    const laid = Math.min(1, grow) * rows;
+    const top = Math.ceil(laid) * step;
+    ctx.scale(1, Math.max(1, grow));
+    rect(5, -top + 5, w + 2, top - 5, "#00000055");
+    rect(-2.4, -top - 2.4, w + 4.8, top + 3, G.ink);
+    rect(0, -top, w, top, "#5b2410");
+    each((x, y, bw, bh, tone, row) => {
+      const lift = Math.min(1, laid - (rows - 1 - row));
+      if (lift > 0) brick(x, y - (1 - lift) * 16, bw, bh, tone);
+    });
+    if (grow < 1) {
+      ctx.beginPath();
+      ctx.rect(-4, -laid * step, w + 8, laid * step);
+      ctx.clip();
     }
     // Omuz hizasında derin çatlak
     const crack = (points, size) => {
@@ -277,13 +302,32 @@ function createDesktopTheme(ctx, motionPreference) {
     }
   }
 
-  function menu(w) {
-    rect(5, -124, w + 2, 100, "#00000055");
-    bevel(-14, -146, w + 28, 17, {});
-    label("Dosya", -8, -137, 10, G.ink, "left", 400);
-    rect(24, -144, 32, 13, G.blue);
-    label("Düzen", 27, -137, 10, G.light, "left", 400);
-    bevel(0, -128, w, 100, {});
+  /* Asılı engelin üstteki çubuğu ortadan iki yana açılır, kapanırken en son o gider. */
+  function hanger(middle, out, grow, paint) {
+    const size = out ? Math.min(1, (1 - out) * 2) : Math.min(1, grow * 2.5);
+    ctx.save();
+    ctx.translate(middle, 0);
+    ctx.scale(size, 1);
+    ctx.translate(-middle, 0);
+    paint();
+    ctx.restore();
+  }
+
+  function menu(w, out, grow) {
+    hanger(w / 2, out, grow, () => {
+      bevel(-14, -146, w + 28, 17, {});
+      label("Dosya", -8, -137, 10, G.ink, "left", 400);
+      rect(24, -144, 32, 13, G.blue);
+      label("Düzen", 27, -137, 10, G.light, "left", 400);
+    });
+    // Liste panjur gibi yukarı toplanır, yukarıdan aşağı açılır.
+    const h = 100 * (out ? 1 - out : grow);
+    if (h < 6) return;
+    rect(5, -124, w + 2, h, "#00000055");
+    bevel(0, -128, w, h, {});
+    ctx.beginPath();
+    ctx.rect(0, -128, w, h - 2);
+    ctx.clip();
     const items = ["Kes", "Kopyala", "Yapıştır", "Bekle..."];
     items.forEach((item, i) => {
       const y = -115 + i * 24;
@@ -304,14 +348,20 @@ function createDesktopTheme(ctx, motionPreference) {
     rect(.4, 3, 6, h, "#0000003d");
   }
 
-  function hourglass(w, angle, pivot, length) {
-    for (let k = 0; k < 4; k++) rect(w / 2 - 28 + k * 15, 3, 8, 4, G.ink);
+  function hourglass(w, angle, pivot, length, out, grow) {
+    const marks = 8 * (out ? 1 - out : Math.min(1, grow));
+    for (let k = 0; k < 4; k++) rect(w / 2 - 24 + k * 15 - marks / 2, 3, marks, 4, G.ink);
     ctx.save();
     ctx.translate(w / 2, -pivot);
     ctx.rotate(-angle);
-    rect(-2.6, 0, 5.2, length - 24, G.ink);
-    for (let y = 4; y < length - 28; y += 10) rect(-1.1, y, 2.2, 6, G.light);
-    ctx.translate(0, length);
+    // İpi kopunca dönerek küçülür; oluşurken ipiyle yukarıdan düşüp yaylanır.
+    length *= grow;
+    const rope = out ? (length - 24) * .7 * (1 - out) : length - 24;
+    if (rope > 0) rect(-2.6, 0, 5.2, rope, G.ink);
+    for (let y = 4; y < rope - 4; y += 10) rect(-1.1, y, 2.2, 6, G.light);
+    ctx.translate(0, length + out * 22);
+    ctx.rotate(out * 2.6);
+    ctx.scale((1 - out) * Math.min(1, .4 + grow), (1 - out) * Math.min(1, .4 + grow));
     ctx.lineJoin = "round";
     ctx.beginPath();
     ctx.moveTo(-15, -19); ctx.lineTo(15, -19); ctx.lineTo(3.5, 0); ctx.lineTo(15, 19); ctx.lineTo(-15, 19); ctx.lineTo(-3.5, 0);
@@ -330,16 +380,23 @@ function createDesktopTheme(ctx, motionPreference) {
       rect(-17.6, y + 1.4, 35.2, 4.4, "#ffc933");
     }
     ctx.restore();
-    bevel(w / 2 - 34, -pivot - 13, 68, 14, {});
-    label("bekleyin", w / 2, -pivot - 5.5, 10, G.ink, "center", 400);
+    hanger(w / 2, out, grow, () => {
+      bevel(w / 2 - 34, -pivot - 13, 68, 14, {});
+      label("bekleyin", w / 2, -pivot - 5.5, 10, G.ink, "center", 400);
+    });
   }
 
-  function obstacle(type, w, { angle, pivot, length, broken, wallHeight }) {
+  function obstacle(type, w, { angle, pivot, length, broken, wallHeight, out = 0, grow = 1 }) {
     if (type === "jump") hole(w);
-    else if (type === "slide") menu(w);
-    else if (type === "dash") { if (broken) rubble(); else firewall(w, wallHeight); }
-    else hourglass(w, angle, pivot, length);
+    else if (type === "slide") menu(w, out, grow);
+    else if (type === "dash") { if (broken) rubble(); else firewall(w, wallHeight, out, grow); }
+    else hourglass(w, angle, pivot, length, out, grow);
   }
 
-  return { backdrop, track, obstacle, shake, bricks: BRICKS, floorDepth: TASK + 10 };
+  /* Yok olan engelden kalan piksellerin renkleri */
+  const pixels = {
+    jump: [G.face, G.light, G.mid], slide: [G.face, G.light, G.blue], dash: BRICKS, back: ["#ffc933", G.light, G.ink]
+  };
+
+  return { backdrop, track, obstacle, shake, bricks: BRICKS, pixels, floorDepth: TASK + 10 };
 }
