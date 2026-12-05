@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" class="immersive">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,13 +16,13 @@
       document.querySelector('meta[name="theme-color"]').content = "#c4c7cb";
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=20">
-  <link rel="stylesheet" href="desktop.css?v=18">
+  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="desktop.css?v=20">
   <script defer src="runner.js?v=17"></script>
   <script defer src="scene.js?v=4"></script>
   <script defer src="desktop.js?v=9"></script>
   <script defer src="tutorial.js?v=7"></script>
-  <script defer src="game.js?v=48"></script>
+  <script defer src="game.js?v=50"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -53,27 +53,6 @@
     <clipPath id="tube-tall" clipPathUnits="objectBoundingBox"><path d="M.075 .007Q.5 -.007 .925 .007Q.98 .009 .985 .04Q1.015 .5 .985 .96Q.98 .991 .925 .993Q.5 1.007 .075 .993Q.02 .991 .015 .96Q-.015 .5 .015 .04Q.02 .009 .075 .007Z"/></clipPath>
   </svg>
 
-  <header class="site-header">
-    <div class="shell topbar">
-      <div class="brand" aria-label="Mindlag">
-        <span class="brand-mark"><svg class="icon"><use href="#i-mark"/></svg></span>
-        <span>MINDLAG<span class="brand-period">.</span></span>
-      </div>
-      <div class="header-controls">
-        <div class="record" aria-label="Kişisel rekor">
-          <svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>
-          <span>REKOR</span><strong id="best">0000</strong>
-        </div>
-        <button class="icon-button" id="sound" type="button" aria-label="Sesi aç veya kapat" aria-pressed="false" title="Ses">
-          <svg class="icon" aria-hidden="true"><use href="#i-mute"/></svg>
-        </button>
-        <button class="icon-button" id="help" type="button" aria-label="Nasıl oynanır?" title="Nasıl oynanır?">
-          <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
-
   <main class="shell">
     <section class="console" aria-label="MINDLAG parkuru">
       <div class="hud">
@@ -83,11 +62,11 @@
           <div class="stat"><svg class="icon" aria-hidden="true"><use href="#i-speed"/></svg><dt>HIZ</dt><dd id="speed">1.0×</dd></div>
         </dl>
         <div class="hud-controls">
+          <button class="icon-button pause-control" id="sound" type="button" aria-label="Ses" aria-pressed="false" title="Ses (M)">
+            <svg class="icon" aria-hidden="true"><use href="#i-mute"/></svg>
+          </button>
           <button class="icon-button pause-control" id="pause" type="button" aria-label="Duraklat" title="Duraklat (Esc)" disabled>
             <svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg>
-          </button>
-          <button class="icon-button pause-control" id="fullscreen" type="button" aria-label="Tam ekran" aria-pressed="false" title="Tam ekran">
-            <svg class="icon" aria-hidden="true"><use href="#i-fullscreen"/></svg>
           </button>
         </div>
       </div>
@@ -105,6 +84,7 @@
             <button class="primary-button" id="start" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Koşuya başla</button>
             <button class="text-button" id="how" type="button"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg> Nasıl oynanır?</button>
           </div>
+          <div class="intro-record" hidden><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg> REKOR <strong id="best">0000</strong></div>
           <div class="key-hint"><kbd>ENTER</kbd> ile başlat</div>
           <div class="swipe-guide"><span>← <b data-obstacle="back"></b></span><span>↑ <b data-obstacle="jump"></b></span><span>↓ <b data-obstacle="slide"></b></span><span>→ <b data-obstacle="dash"></b></span></div>
         </div>
@@ -141,6 +121,8 @@
           <h2>Duraklatıldı</h2>
           <button class="primary-button" id="resume" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Devam et</button>
           <button class="text-button" id="pause-restart" type="button">Yeniden başlat</button>
+          <button class="text-button" id="pause-menu" type="button">Ana menü</button>
+          <button class="text-button" id="pause-help" type="button">Kurallar</button>
         </div>
         <div class="overlay state-overlay" id="result" hidden>
           <h2>Koşu bitti</h2>
@@ -151,7 +133,8 @@
           </div>
           <p class="new-record" id="new-record" hidden>Yeni kişisel rekor!</p>
           <button class="primary-button" id="retry" type="button"><svg class="icon" aria-hidden="true"><use href="#i-repeat"/></svg> Tekrar koş</button>
-          <div class="key-hint"><kbd>R</kbd> ile yeniden başlat</div>
+          <button class="text-button" id="result-menu" type="button">Ana menü</button>
+          <div class="key-hint"><kbd>R</kbd> yeniden başlat · <kbd>Esc</kbd> ana menü</div>
         </div>
         <noscript><p class="no-script">Oynamak için JavaScript’i etkinleştir.</p></noscript>
       </div>

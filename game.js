@@ -1,8 +1,8 @@
 "use strict";
 
 const ui = Object.fromEntries([
-  "arena", "track", "intro", "best", "score", "combo", "speed", "sound", "help",
-  "start", "pause", "fullscreen", "paused", "resume", "pause-restart", "result",
+  "arena", "track", "intro", "best", "score", "combo", "speed", "sound", "pause-help",
+  "start", "pause", "paused", "resume", "pause-restart", "pause-menu", "result-menu", "result",
   "how", "guide", "result-reason", "result-score", "result-combo", "new-record", "retry",
   "cue", "cue-text", "presses", "stage", "stage-title", "stage-text", "stage-go", "lives", "instructions", "announcement"
 ].map((id) => [id, document.getElementById(id)]));
@@ -25,8 +25,6 @@ const commands = {
   ArrowLeft: "back", KeyA: "back"
 };
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
-const standalone = navigator.standalone === true ||
-  matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
 const ctx = ui.track.getContext("2d");
 // Ana görünüm donan bilgisayar; ?tema=sehir neon şehri açar.
 const theme = document.documentElement.classList.contains("theme-desktop") ? createDesktopTheme(ctx, motionPreference) : null;
@@ -106,9 +104,6 @@ let floorY = 0;
 let runnerX = 0;
 let activeHint = "";
 let swipe;
-let viewportFullscreen = false;
-let fullscreenPending = false;
-let fullscreenTouch;
 
 function soundEffect(effect) {
   if (!sound || !audio || audio.state !== "running") return;
@@ -157,7 +152,13 @@ function updateScore() {
   ui.score.textContent = number(run.score);
   ui.combo.textContent = "×" + run.combo;
   ui.speed.textContent = multiplier.toFixed(1) + "×";
+  showBest();
+}
+
+/* Rekor menü penceresinde görünür; henüz yoksa satır gizli kalır. */
+function showBest() {
   ui.best.textContent = number(best);
+  ui.best.parentElement.hidden = !best;
 }
 
 function updateLives() {
@@ -317,6 +318,22 @@ function start() {
   soundEffect("start");
 }
 
+/* Koşu bırakılır; rekor zaten anında kaydedildiği için kaybolmaz. */
+function goMenu() {
+  run = undefined;
+  clearPresses();
+  activeHint = "";
+  runner.reset();
+  ui.score.textContent = number(0);
+  ui.combo.textContent = "×0";
+  ui.speed.textContent = "1.0×";
+  setState("ready");
+  animateRunner(0);
+  draw();
+  announce("Ana menü");
+  ui.intro.querySelector(".primary-button").focus({ preventScroll: true });
+}
+
 function togglePause() {
   if (state === "running") {
     setState("paused");
@@ -325,39 +342,6 @@ function togglePause() {
     lastFrame = undefined;
     setState("running");
     ui.arena.focus({ preventScroll: true });
-  }
-}
-
-function updateFullscreen() {
-  const active = viewportFullscreen || document.fullscreenElement === document.documentElement;
-  document.documentElement.classList.toggle("immersive", active || standalone);
-  ui.fullscreen.hidden = standalone;
-  ui.fullscreen.setAttribute("aria-pressed", String(active));
-  ui.fullscreen.title = active ? "Tam ekrandan çık" : "Tam ekran";
-  ui.fullscreen.querySelector("use").setAttribute("href", active ? "#i-exit-fullscreen" : "#i-fullscreen");
-}
-
-async function toggleFullscreen() {
-  if (fullscreenPending) return;
-  if (viewportFullscreen) {
-    viewportFullscreen = false;
-    updateFullscreen();
-    return;
-  }
-  fullscreenPending = true;
-  try {
-    if (document.fullscreenElement === document.documentElement) {
-      await document.exitFullscreen();
-    } else if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
-      await document.documentElement.requestFullscreen();
-    } else {
-      viewportFullscreen = true;
-    }
-  } catch {
-    viewportFullscreen = !document.fullscreenElement;
-  } finally {
-    fullscreenPending = false;
-    updateFullscreen();
   }
 }
 
@@ -1112,33 +1096,19 @@ ui.arena.addEventListener("click", (event) => {
 });
 ui.retry.addEventListener("click", start);
 ui["pause-restart"].addEventListener("click", start);
+ui["pause-menu"].addEventListener("click", goMenu);
+ui["result-menu"].addEventListener("click", goMenu);
 ui.resume.addEventListener("click", togglePause);
 ui["stage-go"].addEventListener("click", closeBrief);
 ui.pause.addEventListener("click", togglePause);
-ui.fullscreen.addEventListener("click", toggleFullscreen);
-ui.fullscreen.addEventListener("touchstart", (event) => {
-  fullscreenTouch = event.touches.length === 1 ? event.changedTouches[0] : null;
-}, { passive: true });
-ui.fullscreen.addEventListener("touchend", (event) => {
-  const start = fullscreenTouch;
-  fullscreenTouch = null;
-  if (!start || event.changedTouches.length !== 1) return;
-  const end = event.changedTouches[0];
-  if (end.identifier !== start.identifier || Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 14) return;
-  event.preventDefault();
-  toggleFullscreen();
-}, { passive: false });
-ui.fullscreen.addEventListener("touchcancel", () => {
-  fullscreenTouch = null;
-});
-document.addEventListener("fullscreenchange", updateFullscreen);
-ui.help.addEventListener("click", openInstructions);
-ui.sound.addEventListener("click", () => {
+ui["pause-help"].addEventListener("click", openInstructions);
+function toggleSound() {
   sound = !sound;
   storeSetting(soundKey, sound);
   updateSoundButton();
   unlockAudio();
-});
+}
+ui.sound.addEventListener("click", toggleSound);
 ui.arena.addEventListener("pointerdown", beginSwipe);
 ui.arena.addEventListener("pointermove", readSwipe);
 ui.arena.addEventListener("pointerup", (event) => {
@@ -1170,6 +1140,12 @@ document.addEventListener("keydown", (event) => {
   } else if (code === "KeyR" && state !== "ready" && state !== "guide") {
     event.preventDefault();
     if (!event.repeat) start();
+  } else if (code === "KeyM") {
+    event.preventDefault();
+    if (!event.repeat) toggleSound();
+  } else if (code === "Escape" && state === "ended") {
+    event.preventDefault();
+    if (!event.repeat) goMenu();
   } else if (code === "Escape" && (state === "running" || state === "paused")) {
     event.preventDefault();
     if (!event.repeat) togglePause();
@@ -1184,9 +1160,8 @@ document.addEventListener("visibilitychange", () => {
 });
 motionPreference.addEventListener("change", draw);
 ui.arena.tabIndex = -1;
-ui.best.textContent = number(best);
+showBest();
 updateSoundButton();
-updateFullscreen();
 arrangeIntro();
 animateRunner(0);
 new ResizeObserver(fitCanvas).observe(ui.track);

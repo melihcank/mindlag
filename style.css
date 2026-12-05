@@ -36,18 +36,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .icon-library { position: absolute; width: 0; height: 0; overflow: hidden; }
 .icon { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .shell { width: min(1180px, calc(100% - 88px)); margin-inline: auto; }
-.site-header { padding-top: env(safe-area-inset-top); border-bottom: 1px solid #241b32; background: #0f0b17; }
-.topbar, .header-controls, .brand, .record { display: flex; align-items: center; }
-.topbar { min-height: 72px; justify-content: space-between; gap: 12px; }
-.brand { gap: 11px; font-size: 19px; font-weight: 900; letter-spacing: .09em; }
-.brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 8px; background: var(--acid); color: #21162c; }
-.brand-mark .icon { width: 25px; height: 25px; }
-.brand-period { color: var(--acid); }
-.header-controls { gap: 9px; }
-.record { gap: 8px; padding: 0 12px 0 0; margin-right: 5px; border-right: 1px solid var(--edge); color: var(--muted); }
-.record .icon { width: 17px; height: 17px; color: var(--acid); }
-.record span, .stats dt, .results span { font-size: 10px; font-weight: 750; letter-spacing: .14em; }
-.record strong { color: var(--acid); font: 700 .94rem var(--measure); }
+.stats dt, .results span { font-size: 10px; font-weight: 750; letter-spacing: .14em; }
 .icon-button { display: grid; width: 38px; height: 38px; padding: 0; place-items: center; border-radius: 8px; border: 1px solid var(--edge); color: var(--muted); background: #181120; transition: color .16s, background .16s, border-color .16s; touch-action: manipulation; }
 .icon-button .icon { width: 19px; height: 19px; }
 .icon-button:hover:not(:disabled), .icon-button[aria-pressed="true"] { color: var(--ink); background: #271b36; border-color: #554068; }
@@ -94,6 +83,9 @@ main.shell { padding-block: 29px 16px; }
 .intro-actions .text-button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: inherit; font-weight: 650; }
 .intro-actions .text-button .icon { width: 17px; height: 17px; }
 .guide[hidden], .guide [hidden] { display: none; }
+.intro-record { display: flex; align-items: center; gap: 6px; margin-top: 12px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .14em; }
+.intro-record .icon { width: 15px; height: 15px; color: var(--acid); }
+.intro-record strong { color: var(--acid); font: 700 .9rem var(--measure); letter-spacing: 0; }
 .key-hint { display: flex; align-items: center; gap: 6px; color: #b8a9cb; margin-top: 13px; font-size: .74rem; }
 .swipe-guide { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 14px; max-width: 480px; margin-top: 14px; color: #d4c6e4; font-size: .78rem; }
 .swipe-guide b { font-weight: 650; }
@@ -104,6 +96,7 @@ kbd .icon { width: 15px; height: 15px; }
 .state-overlay p { margin: 15px 0 19px; max-width: 37ch; }
 .state-overlay .new-record { color: var(--acid); margin: -5px 0 12px; font-size: .85rem; font-weight: 750; }
 .state-overlay .text-button { margin-top: 10px; }
+.state-overlay .text-button + .text-button { margin-top: 2px; }
 /* Yeni aşama bilgisi: oyun durur, gelen engel kutunun altında görünür kalır. */
 .arena[data-state="stage"] .stage-overlay { height: 100%; justify-content: flex-start; padding-top: clamp(16px, 9%, 70px); background: #110a1c66; }
 .stage-box { width: min(440px, 100%); padding: 20px 24px; border: 1px solid #5e4379; border-radius: 12px; background: #1b1327; }
@@ -184,7 +177,6 @@ dialog li::marker { color: var(--acid); font-family: var(--measure); }
 
 @media (max-width: 690px) {
   .shell { width: calc(100% - 32px); }
-  .topbar { min-height: 61px; }
   main.shell { padding-block: 16px; }
   .arena { height: clamp(390px, 74svh, 690px); }
 }
@@ -192,14 +184,6 @@ dialog li::marker { color: var(--acid); font-family: var(--measure); }
 @media (max-width: 505px) {
   .run-cue { top: 58px; }
   .shell { width: calc(100% - 24px); }
-  .header-controls { gap: 6px; }
-  .brand { gap: 7px; font-size: 16px; }
-  .brand-mark { width: 30px; height: 30px; }
-  .record { gap: 5px; margin-right: 2px; padding-right: 7px; }
-  .record .icon { width: 15px; height: 15px; }
-  .record strong { font-size: .81rem; }
-  .record span { display: none; }
-  .header-controls .icon-button { width: 34px; height: 34px; }
   .hud { min-height: 53px; padding-inline: 11px 9px; }
   .stat { min-width: 0; column-gap: 5px; padding: 0 10px; }
   .stat:first-child { min-width: 0; }
@@ -225,8 +209,6 @@ dialog li::marker { color: var(--acid); font-family: var(--measure); }
 
 @media (max-height: 510px) and (orientation: landscape) {
   .swipe-guide { display: none; }
-  .topbar { min-height: 46px; }
-  .header-controls .icon-button { width: 34px; height: 34px; }
   main.shell { padding-block: 7px; }
   .hud { min-height: 43px; }
   .arena { height: clamp(166px, 70svh, 360px); }
@@ -240,7 +222,8 @@ dialog li::marker { color: var(--acid); font-family: var(--measure); }
   .stage-box .primary-button { min-height: 36px; }
   .stage-box h2 { font-size: 1.35rem; }
   .primary-button { min-height: 38px; padding-block: 5px; }
-  .key-hint { margin-top: 6px; }
+  .key-hint { display: none; }
+  .state-overlay .text-button { margin-top: 4px; padding-block: 4px; }
   .results { margin-bottom: 9px; }
   .results strong { font-size: .95rem; }
   .state-overlay .new-record { margin: 0 0 7px; }
@@ -252,7 +235,6 @@ dialog li::marker { color: var(--acid); font-family: var(--measure); }
 }
 
 .immersive, .immersive body { overflow: hidden; overscroll-behavior: none; }
-.immersive .site-header { display: none; }
 .immersive main.shell {
   position: fixed;
   inset: 0;

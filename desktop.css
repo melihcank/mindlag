@@ -18,13 +18,6 @@
   background: #0b5558;
   color: var(--ink);
 }
-.theme-desktop .site-header { background: #c4c7cb; border-bottom: 2px solid #0f1115; box-shadow: inset 0 2px 0 #fff; }
-.theme-desktop .topbar { min-height: 56px; }
-.theme-desktop .brand-mark { border-radius: 0; background: #efe6d0; color: #0f1115; border: 2px solid #0f1115; }
-.theme-desktop .brand-period { color: #1b3fb5; }
-.theme-desktop .record strong { color: #0f1115; }
-.theme-desktop .record { border-color: #868b92; }
-.theme-desktop .record .icon { color: #a06a00; }
 
 .theme-desktop :is(.icon-button, .primary-button) {
   border: 2px solid #0f1115;
@@ -147,6 +140,9 @@
 .theme-desktop .intro h1 :is(span, em) { color: #1b3fb5; }
 .theme-desktop .intro p { text-wrap: balance; margin: 13px 0 16px; color: #0f1115; }
 .theme-desktop .intro p strong { color: #0f1115; }
+.theme-desktop .intro-record { margin-top: 10px; color: #3a3f46; }
+.theme-desktop .intro-record .icon { color: #a06a00; }
+.theme-desktop .intro-record strong { color: #0f1115; }
 .theme-desktop .key-hint, .theme-desktop .swipe-guide { color: #3a3f46; }
 .theme-desktop kbd { border: 1px solid #0f1115; border-radius: 0; background: #efefec; color: #0f1115; }
 
@@ -175,7 +171,7 @@
 
 /* Duraklatma gri, kaybetme mavi ekran */
 .theme-desktop .arena[data-state="paused"] .state-overlay { background: #0f1115b8; color: #fff; }
-.theme-desktop .arena[data-state="paused"] .text-button { color: #fff; }
+.theme-desktop .arena[data-state="paused"] .text-button, .theme-desktop .arena[data-state="ended"] .text-button { color: #fff; }
 .theme-desktop .arena[data-state="ended"] .state-overlay { background: #1636b4; color: #fff; font-family: var(--measure); }
 .theme-desktop .arena[data-state="ended"] .state-overlay h2 { padding: 4px 12px; background: #e6e8ee; color: #1636b4; font-size: clamp(1.5rem, 5cqw, 2.4rem); letter-spacing: 0; }
 .theme-desktop .state-overlay p { color: #fff; }
@@ -229,7 +225,6 @@
   .theme-desktop .intro .swipe-guide { display: none; }
 }
 @media (max-height: 510px) and (orientation: landscape) {
-  .theme-desktop .topbar { min-height: 44px; }
   .theme-desktop .console { padding: 9px 14px 0; border-radius: 16px 16px 22px 22px; }
   .theme-desktop .tube { padding: 6px; }
   .theme-desktop .tube::after { inset: 6px; }
@@ -252,7 +247,7 @@
   .theme-desktop .stage-box h2 { font-size: 1.2rem; }
 }
 
-/* Tam ekran: kasa ekranı kaplar, tüp kalan alanı doldurur */
+/* Kasa her zaman sayfayı kaplar, tüp kalan alanı doldurur */
 .theme-desktop.immersive .console { display: flex; border-radius: 0; padding: 8px 9px 0; }
 .theme-desktop.immersive .tube { flex: 1; }
 .theme-desktop.immersive .arena { height: auto; }
