@@ -179,6 +179,12 @@
 .theme-desktop .arena[data-state="ended"] .state-overlay { background: #1636b4; color: #fff; font-family: var(--measure); }
 .theme-desktop .arena[data-state="ended"] .state-overlay h2 { padding: 4px 12px; background: #e6e8ee; color: #1636b4; font-size: clamp(1.5rem, 5cqw, 2.4rem); letter-spacing: 0; }
 .theme-desktop .state-overlay p { color: #fff; }
+/* Aşama bilgisi eski bir ileti penceresidir. */
+.theme-desktop .arena[data-state="stage"] .stage-overlay { background: #0f111538; }
+.theme-desktop .stage-box { padding: 3px 3px 16px; border: 2px solid #0f1115; border-radius: 0; background: #c4c7cb; color: #0f1115; box-shadow: var(--raised), 6px 6px 0 #0000004d; }
+.theme-desktop .stage-bar { display: block; margin: 0 0 14px; padding: 3px 8px; background: linear-gradient(90deg, #1b3fb5, #4f7cf0); color: #fff; font-size: .82rem; font-weight: 700; text-align: left; max-width: none; }
+.theme-desktop .stage-box h2 { padding: 0 16px; color: #0f1115; letter-spacing: 0; font-size: clamp(1.4rem, 4cqw, 2rem); }
+.theme-desktop .stage-box p:not(.stage-bar) { padding: 0 16px; color: #0f1115; }
 .theme-desktop .state-overlay .new-record { color: #ffe36b; }
 .theme-desktop .results > div { color: #cfd9ff; }
 .theme-desktop .results strong { color: #fff; }
@@ -241,6 +247,9 @@
   .theme-desktop .intro { padding: 33px 14px 8px; transform: translate(-9px, 0); }
   .theme-desktop .intro::before { padding: 2px 8px; }
   .theme-desktop .intro h1 { font-size: 1.7rem; }
+  .theme-desktop .stage-box { padding-bottom: 8px; }
+  .theme-desktop .stage-bar { margin-bottom: 6px; padding: 1px 8px; }
+  .theme-desktop .stage-box h2 { font-size: 1.2rem; }
 }
 
 /* Tam ekran: kasa ekranı kaplar, tüp kalan alanı doldurur */

@@ -104,6 +104,12 @@ kbd .icon { width: 15px; height: 15px; }
 .state-overlay p { margin: 15px 0 19px; max-width: 37ch; }
 .state-overlay .new-record { color: var(--acid); margin: -5px 0 12px; font-size: .85rem; font-weight: 750; }
 .state-overlay .text-button { margin-top: 10px; }
+/* Yeni aşama bilgisi: oyun durur, gelen engel kutunun altında görünür kalır. */
+.arena[data-state="stage"] .stage-overlay { height: 100%; justify-content: flex-start; padding-top: clamp(16px, 9%, 70px); background: #110a1c66; }
+.stage-box { width: min(440px, 100%); padding: 20px 24px; border: 1px solid #5e4379; border-radius: 12px; background: #1b1327; }
+.stage-bar { display: none; }
+.stage-box h2 { font-size: clamp(1.6rem, 4.6cqw, 2.4rem); }
+.stage-box p { margin: 12px auto 18px; }
 .state-overlay h2 + .primary-button { margin-top: 25px; }
 .text-button { border: 0; padding: 7px 9px; background: transparent; color: var(--muted); }
 .text-button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
@@ -118,6 +124,45 @@ kbd .icon { width: 15px; height: 15px; }
 #i-life .lost { opacity: var(--cross); stroke-width: 2.2; }
 .run-cue { position: absolute; z-index: 1; top: 23px; left: 50%; display: grid; justify-items: center; gap: 7px; width: max-content; max-width: calc(100% - 50px); transform: translateX(-50%); text-align: center; }
 .run-cue > span { padding: 6px 13px; border: 1px solid #624882; border-radius: 6px; background: #180e25ed; color: #eee0ff; font-size: .85rem; font-weight: 750; }
+/*
+  Basılan tuşlar robotun başının üstünde durur; göz parkurdan ayrılmaz.
+  Her yönün bir rengi var: kır kırmızı (tuğla duvar), geri sarı (kum saati), kay mavi (menünün mavi satırı),
+  zıpla yeşil. Çarkta birbirine en uzak dört renktir, açıklıkları da farklıdır. Oklar hep siyahtır.
+*/
+.presses { position: absolute; z-index: 1; top: 0; left: 0; display: flex; gap: calc(var(--size) * .2); transform: translate(-50%, -100%); pointer-events: none; --size: 34px; }
+.arena:not([data-state="running"], [data-state="falling"], [data-state="paused"]) .presses { display: none; }
+.press {
+  --face: #efe6d0; --depth: calc(var(--size) * .1);
+  display: grid; width: var(--size); height: var(--size); place-items: center;
+  border: 2px solid #0f1115; border-radius: calc(var(--size) * .17); background: var(--face);
+  /* Siyah kalınlık beyaz halkanın üstünde durur; halka hem tuşu hem kalınlığı çevreler. */
+  box-shadow: inset 0 calc(var(--size) * -.12) 0 #0000002e, inset 0 2px 0 #ffffff70, 0 var(--depth) 0 #0f1115, 0 0 0 3px #fffbe9, 0 var(--depth) 0 3px #fffbe9;
+  animation: press-in .24s ease-out;
+  transition: transform .08s, box-shadow .08s;
+}
+.press[data-move="dash"] { --face: #e5483a; }
+.press[data-move="back"] { --face: #f5c524; }
+.press[data-move="slide"] { --face: #4b7fe0; }
+.press[data-move="jump"] { --face: #4cb860; }
+.press svg { width: 64%; height: 64%; fill: none; stroke: #0f1115; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Robot hamleyi yapınca tuş içeri basılı kalır; ikili ve üçlüde sıranın nerede olduğunu gösterir. */
+.press.is-pressed { transform: translateY(var(--depth)); box-shadow: inset 0 calc(var(--size) * -.05) 0 #0000002e, inset 0 2px 0 #ffffff70, 0 0 0 #0f1115, 0 0 0 3px #fffbe9, 0 0 0 3px #fffbe9; filter: brightness(.9); }
+.presses.is-finished .press { animation: press-hop .5s calc(var(--i) * 45ms) ease-in-out forwards; }
+@keyframes press-in {
+  0% { opacity: 0; transform: translateY(-14px); }
+  55% { opacity: 1; transform: translateY(var(--depth)); }
+  100% { transform: none; }
+}
+@keyframes press-hop {
+  0% { transform: translateY(var(--depth)); }
+  35% { transform: translateY(-12px); }
+  60% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(.82); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .press { animation: none !important; }
+  .presses.is-finished .press { opacity: 0; transition: opacity .3s .3s !important; }
+}
 .no-script { position: absolute; z-index: 2; bottom: 5%; background: #140d22; padding: 8px 14px; }
 
 
@@ -190,6 +235,10 @@ dialog li::marker { color: var(--acid); font-family: var(--measure); }
   .intro h1 { font-size: clamp(2.7rem, 7.5cqw, 4rem); }
   .intro p, .state-overlay p { margin: 8px 0 9px; font-size: .82rem; }
   .state-overlay h2 { font-size: 1.9rem; }
+  .arena[data-state="stage"] .stage-overlay { padding-top: 10px; }
+  .stage-box { width: min(520px, 100%); padding: 10px 16px; }
+  .stage-box .primary-button { min-height: 36px; }
+  .stage-box h2 { font-size: 1.35rem; }
   .primary-button { min-height: 38px; padding-block: 5px; }
   .key-hint { margin-top: 6px; }
   .results { margin-bottom: 9px; }

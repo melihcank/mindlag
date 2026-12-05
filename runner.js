@@ -664,5 +664,8 @@ function createRunner(ctx, motionPreference, kind = "robot", skin = {}) {
     figure.reset();
   }
 
-  return { update, draw, bake, reset, nose: figure.nose ?? 0 };
+  // Robotun gösterilen yüksekliği ve ileri-geri kayması (tuşlar robotu izler)
+  const place = () => (shown ? { lift: shown.lift, offset: shown.offset } : { lift: 0, offset: 0 });
+
+  return { update, draw, bake, reset, place, nose: figure.nose ?? 0 };
 }

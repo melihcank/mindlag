@@ -4,7 +4,7 @@ const ui = Object.fromEntries([
   "arena", "track", "intro", "best", "score", "combo", "speed", "sound", "help",
   "start", "pause", "fullscreen", "paused", "resume", "pause-restart", "result",
   "how", "guide", "result-reason", "result-score", "result-combo", "new-record", "retry",
-  "cue", "cue-text", "lives", "instructions", "announcement"
+  "cue", "cue-text", "presses", "stage", "stage-title", "stage-text", "stage-go", "lives", "instructions", "announcement"
 ].map((id) => [id, document.getElementById(id)]));
 
 const shapes = {
@@ -185,6 +185,7 @@ function setState(next) {
   if (next === "ready") arrangeIntro();
   placeRunner();
   ui.paused.hidden = next !== "paused";
+  ui.stage.hidden = next !== "stage";
   ui.result.hidden = next !== "ended";
   ui.pause.disabled = next !== "running" && next !== "paused";
   ui.pause.setAttribute("aria-label", next === "paused" ? "Devam et" : "Duraklat");
@@ -283,8 +284,10 @@ function addObstacle() {
   // Önceki engelin görünen veya istenen parçaları kadar yer açılır.
   const longest = Math.max(1, ...run.obstacles.slice(-2).map((obstacle) => obstacle.types.length));
   run.tail += number === 0 ? 1260 : 745 + Math.random() * 150 + (longest - 1) * comboGap;
+  // Yeni aşamanın ilk engeli, koşunun başındaki gibi otomatik geçilir.
+  const auto = number > 0 && size > (run.obstacles.at(-1)?.types.length ?? size);
   run.obstacles.push({
-    number, types, distance: run.tail,
+    number, types, distance: run.tail, auto,
     parts: types.map((type, index) => part(type, run.tail + index * comboGap)),
     commands: [], done: 0, seen: false
   });
@@ -299,6 +302,7 @@ function start() {
     movement: null, flash: null, feedback: null, particles: [], fall: null, cheerAt: -9,
     bestCombo: 0, lives: maxLives, seedHint: firstHint, blinkUntil: -1
   };
+  clearPresses();
   runner.reset();
   for (let count = 0; count < 4; count++) addObstacle();
   activeHint = "";
@@ -413,6 +417,7 @@ function respawn() {
     item.transformAt = run.time;
     scatter(item);
   }
+  clearPresses();
   run.fall = null;
   run.movement = null;
   run.memory = null;
@@ -470,11 +475,73 @@ function enterMove(input) {
   if (state === "guide") guide.input(input);
   if (state !== "running" || !run.memory) return;
   const obstacle = run.obstacles[run.index];
-  if (obstacle.commands.length >= run.memory.length) return;
+  if (obstacle.commands.length >= run.memory.length) {
+    // Robot hamleye başlayana kadar fikir değişebilir: sıra doluyken yeni basış,
+    // henüz yapılmamış hamleleri baştan yazar. Yapılmış hamleler kilitlidir.
+    let locked = obstacle.done;
+    while (locked < obstacle.commands.length && obstacle.parts[locked]?.chosen) locked++;
+    if (locked >= run.memory.length) return;
+    obstacle.commands.length = locked;
+    trimPresses(locked);
+  }
   obstacle.commands.push(input);
+  addPress(obstacle, input);
   // Komutun alındığı robotun anteninde küçük bir kıvılcımla görülür.
   burst(runnerX / scale - 4, 66, "#ffffff", 5);
   performCommand(obstacle);
+}
+
+/*
+  Basılan tuşlar robotun başının üstünde görünür; robot hamleyi yapınca tuş içeri basılır.
+  Doğru ya da yanlış ayrıca gösterilmez: robot engeli geçer ya da geçemez.
+  Satır engele aittir; sıradaki engelde ilk basışta yenisi başlar.
+*/
+const pressIcons = { jump: "i-up", slide: "i-down", dash: "i-right", back: "i-left" };
+let pressOwner = null;
+let pressTimer = 0;
+
+function clearPresses() {
+  clearTimeout(pressTimer);
+  pressOwner = null;
+  ui.presses.className = "presses";
+  ui.presses.replaceChildren();
+}
+
+function addPress(obstacle, type) {
+  if (pressOwner !== obstacle) clearPresses();
+  pressOwner = obstacle;
+  const key = document.createElement("span");
+  key.className = "press";
+  key.dataset.move = type;
+  key.style.setProperty("--i", ui.presses.children.length);
+  key.innerHTML = '<svg viewBox="0 0 24 24"><use href="#' + pressIcons[type] + '"/></svg>';
+  ui.presses.append(key);
+}
+
+/* Tuşlar robotu izler; zıplarken yumuşakça yükselir, böylece robot tuşlara çarpmaz. */
+let pressLift = 0;
+function placePresses(x) {
+  if (!ui.presses.childElementCount) return;
+  const { lift, offset } = runner.place();
+  pressLift += (Math.max(0, lift) - pressLift) * .35;
+  const size = Math.round(clamp(30 * scale + 4, 28, 40));
+  ui.presses.style.setProperty("--size", size + "px");
+  const left = clamp((x + offset) * scale, size * 1.8, width - size * 1.8);
+  ui.presses.style.translate = left + "px " + (floorY - (86 + pressLift) * scale) + "px";
+}
+
+function trimPresses(count) {
+  while (ui.presses.children.length > count) ui.presses.lastChild.remove();
+}
+
+function markPress(index, mark) {
+  ui.presses.children[index]?.classList.add(mark);
+}
+
+function finishPresses() {
+  ui.presses.classList.add("is-finished");
+  const owner = pressOwner;
+  pressTimer = setTimeout(() => owner === pressOwner && clearPresses(), 700);
 }
 
 function needText(step) {
@@ -504,6 +571,7 @@ function performCommand(obstacle) {
   target.chosen = input;
   target.transformAt = run.time;
   scatter(target);
+  markPress(step, "is-pressed");
   // Fazla parça hemen silinmez: oyuncu ezberleyebilsin diye robot varmadan az önce kaybolur.
   if (step === run.memory.length - 1) {
     for (const extra of obstacle.parts.slice(step + 1)) extra.spare = true;
@@ -553,14 +621,19 @@ function passPart(obstacle) {
   run.index++;
   // İstenen hamle sayısı engelin parçasından fazlaysa eksik parçalar hamleyle birlikte belirir.
   const next = run.obstacles[run.index];
-  while (next.parts.length < run.memory.length) {
+  if (next.auto) {
+    run.memory = null;
+    run.seedHint = "İlk " + groupNames[next.types.length] + " otomatik geçilir. Hamleleri sırasıyla hatırla.";
+  }
+  while (next.parts.length < (run.memory?.length ?? 0)) {
     next.parts.push({ ...part(null, next.distance + next.parts.length * comboGap), number: next.number });
   }
   if (first) {
-    run.feedback = { text: (obstacle.number === 0 ? "İlk " + groupNames[needed] : "Engel") + " hafızada", until: run.time + .9 };
+    run.feedback = { text: (obstacle.number === 0 || obstacle.auto ? "İlk " + groupNames[needed] : "Engel") + " hafızada", until: run.time + .9 };
     soundEffect("seed");
   } else {
     run.combo++;
+    finishPresses();
     run.bestCombo = Math.max(run.bestCombo, run.combo);
     run.cheerAt = run.time;
     run.cleared++;
@@ -585,6 +658,26 @@ function passPart(obstacle) {
     updateScore();
   }
   addObstacle();
+}
+
+/* Yeni aşamanın ilk engeli görününce oyun durur ve otomatik geçileceği anlatılır. */
+function briefStage(obstacle) {
+  obstacle.briefed = true;
+  const size = obstacle.types.length;
+  const [name, seen, next] = size === 2 ? ["İkililer", "ikiliyi", "ikilide"] : ["Üçlüler", "üçlüyü", "üçlüde"];
+  ui["stage-title"].textContent = name + " başlıyor";
+  ui["stage-text"].textContent = "Şimdi gelen ilk " + seen + " robot kendisi geçecek. Parçalarını sırayla aklında tut: sonraki " + next + " " +
+    (size === 2 ? "iki" : "üç") + " hamleyi aynı sırayla yapacaksın.";
+  announce(ui["stage-title"].textContent + ". " + ui["stage-text"].textContent);
+  setState("stage");
+  ui["stage-go"].focus({ preventScroll: true });
+}
+
+function closeBrief() {
+  if (state !== "stage") return;
+  lastFrame = undefined;
+  setState("running");
+  ui.arena.focus({ preventScroll: true });
 }
 
 function breakWalls() {
@@ -617,6 +710,14 @@ function step(delta) {
     obstacle = run.obstacles[run.index];
   }
   if (run.memory) performCommand(obstacle);
+  // Yeni aşamanın ilk engeli bütün parçalarıyla ekrana girince bilgi verilir.
+  // Dar ekranda hepsi sığmazsa robot hamleye başlamadan önce yine durur.
+  const lastEnd = obstacle.parts.at(-1).distance + shapes[obstacle.types.at(-1)].width - run.distance;
+  if (!run.memory && obstacle.auto && !obstacle.briefed &&
+      (lastEnd < (width - runnerX) / scale - 24 || obstacle.distance - run.distance < 300)) {
+    briefStage(obstacle);
+    return;
+  }
   for (const item of run.obstacles.flatMap((entry) => entry.parts)) {
     if (!item.spare || item.gone || remaining(item) > .2) continue;
     item.gone = true;
@@ -946,6 +1047,7 @@ function draw() {
   ctx.restore();
   if (run) drawParticles();
   ctx.restore();
+  if (run && state !== "guide") placePresses(x);
   const sinceHit = state === "guide" ? Math.max(0, run.time - guide.view.shakeAt) : run?.fall?.hitAt != null ? run.time - run.fall.hitAt : 1;
   if (theme && sinceHit < .32 && !motionPreference.matches) theme.shake(ui.track, 1 - sinceHit / .32, run.time);
   if (run?.flash && !motionPreference.matches) {
@@ -1011,6 +1113,7 @@ ui.arena.addEventListener("click", (event) => {
 ui.retry.addEventListener("click", start);
 ui["pause-restart"].addEventListener("click", start);
 ui.resume.addEventListener("click", togglePause);
+ui["stage-go"].addEventListener("click", closeBrief);
 ui.pause.addEventListener("click", togglePause);
 ui.fullscreen.addEventListener("click", toggleFullscreen);
 ui.fullscreen.addEventListener("touchstart", (event) => {
@@ -1061,6 +1164,9 @@ document.addEventListener("keydown", (event) => {
   } else if (state === "guide" && !guide.waiting() && (code === "Enter" || code === "Space")) {
     event.preventDefault();
     if (!event.repeat) guide.tap();
+  } else if (state === "stage" && (code === "Enter" || code === "Space" || code === "Escape")) {
+    event.preventDefault();
+    if (!event.repeat) closeBrief();
   } else if (code === "KeyR" && state !== "ready" && state !== "guide") {
     event.preventDefault();
     if (!event.repeat) start();

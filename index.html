@@ -16,13 +16,13 @@
       document.querySelector('meta[name="theme-color"]').content = "#c4c7cb";
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=15">
-  <link rel="stylesheet" href="desktop.css?v=13">
-  <script defer src="runner.js?v=16"></script>
+  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="desktop.css?v=18">
+  <script defer src="runner.js?v=17"></script>
   <script defer src="scene.js?v=4"></script>
   <script defer src="desktop.js?v=9"></script>
   <script defer src="tutorial.js?v=7"></script>
-  <script defer src="game.js?v=42"></script>
+  <script defer src="game.js?v=48"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -125,8 +125,17 @@
         <div class="lives" id="lives" role="img" aria-label="3 hak kaldı" hidden>
           <svg viewBox="0 0 30 25"><use href="#i-life"/></svg><svg viewBox="0 0 30 25"><use href="#i-life"/></svg><svg viewBox="0 0 30 25"><use href="#i-life"/></svg>
         </div>
+        <div class="presses" id="presses" aria-hidden="true"></div>
         <div class="run-cue" id="cue" hidden>
           <span id="cue-text"></span>
+        </div>
+        <div class="overlay state-overlay stage-overlay" id="stage" hidden>
+          <div class="stage-box" role="dialog" aria-modal="true" aria-labelledby="stage-title" aria-describedby="stage-text">
+            <p class="stage-bar" aria-hidden="true">Bilgi</p>
+            <h2 id="stage-title"></h2>
+            <p id="stage-text"></p>
+            <button class="primary-button" id="stage-go" type="button">Tamam, devam</button>
+          </div>
         </div>
         <div class="overlay state-overlay" id="paused" hidden>
           <h2>Duraklatıldı</h2>
@@ -157,8 +166,8 @@
     </div>
     <ol>
       <li>Üç hakkın var. İlk engel otomatik geçilir, hamlesini aklında tut. Hak kaybedince de sıradaki engel otomatik geçilir.</li>
-      <li>Bir engeli geçer geçmez sıradaki engel için komut verebilirsin. <strong>Önceki engelin</strong> hamlesini seç. Verdiğin komutu değiştiremezsin.</li>
-      <li>100 puanda <strong>ikililer</strong>, 300 puanda <strong>üçlüler</strong> başlar; her yeni aşamada hız başa döner. Önceki engelde kaç parça gördüysen o kadar hamleyi aynı sırayla ver.</li>
+      <li>Bir engeli geçer geçmez sıradaki engel için komut verebilirsin. <strong>Önceki engelin</strong> hamlesini seç. Robot hamleye başlayana kadar fikrini değiştirebilirsin: tuşlar dolduktan sonra yeni basış, yapılmamış hamleleri baştan yazar.</li>
+      <li>100 puanda <strong>ikililer</strong>, 300 puanda <strong>üçlüler</strong> başlar; her yeni aşamanın ilk engeli otomatik geçilir ve hız başa döner. Önceki engelde kaç parça gördüysen o kadar hamleyi aynı sırayla ver.</li>
     </ol>
     <p class="dialog-example">Örneğin ilk engel geniş boşluk, ikinci engel sarkan bir bloksa ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.</p>
     <p class="dialog-swipe">Telefonda parkurun üzerinde bu yönlere kaydır. Bilgisayarda ok tuşlarına bas.</p>
