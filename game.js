@@ -54,7 +54,7 @@ const baseSpeed = 328;
   Deneme için ?ac=5 bütün modları açar. İki kişilikte ?asama=2 ikiliden başlatır.
 */
 const modeNames = [null, "Singles", "Pairs", "Triples", "Quads", "Quints"];
-const unlockAt = [null, 50, 75, 100, 125]; // bu modda bu skoru geçen sonraki modu açar
+const unlockAt = [null, 450, 550, 650, 750]; // bu modda bu skoru geçen sonraki modu açar; hatasız seride her modda 100 grup
 const maxStage = modeNames.length - 1;
 const paceStep = .01;
 const paceRise = 4; // en yüksek hız 5×
