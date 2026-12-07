@@ -2,7 +2,7 @@
   "id": "./",
   "name": "MINDLAG",
   "short_name": "MINDLAG",
-  "lang": "tr",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

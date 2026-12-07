@@ -19,15 +19,15 @@
   color: var(--ink);
 }
 
-.theme-desktop :is(.icon-button, .primary-button) {
+.theme-desktop :is(.icon-button, .primary-button, .secondary-button) {
   border: 2px solid #0f1115;
   border-radius: 0;
   background: #c4c7cb;
   color: #0f1115;
   box-shadow: var(--raised);
 }
-.theme-desktop .icon-button:hover:not(:disabled), .theme-desktop .primary-button:hover { background: #d8dadd; color: #0f1115; border-color: #0f1115; transform: none; box-shadow: var(--raised); }
-.theme-desktop :is(.icon-button, .primary-button):active, .theme-desktop .icon-button[aria-pressed="true"] { background: #b3b7bc; border-color: #0f1115; color: #0f1115; box-shadow: var(--sunken); transform: none; }
+.theme-desktop .icon-button:hover:not(:disabled), .theme-desktop :is(.primary-button, .secondary-button):hover { background: #d8dadd; color: #0f1115; border-color: #0f1115; transform: none; box-shadow: var(--raised); }
+.theme-desktop :is(.icon-button, .primary-button, .secondary-button):active, .theme-desktop .icon-button[aria-pressed="true"] { background: #b3b7bc; border-color: #0f1115; color: #0f1115; box-shadow: var(--sunken); transform: none; }
 .theme-desktop .primary-button { font-weight: 700; outline: 1px dotted #0f1115; outline-offset: -8px; }
 .theme-desktop button:focus-visible { outline: 2px dotted #0f1115; outline-offset: -7px; }
 
@@ -129,7 +129,7 @@
   position: absolute;
   inset: 5px 5px auto;
   padding: 5px 9px;
-  content: "mindlag.exe (Yanıt vermiyor)";
+  content: "mindlag.exe (Not Responding)";
   background: linear-gradient(90deg, #1b3fb5, #4f7cf0);
   color: #fff;
   font-size: .84rem;
@@ -140,13 +140,31 @@
 .theme-desktop .intro h1 :is(span, em) { color: #1b3fb5; }
 .theme-desktop .intro p { text-wrap: balance; margin: 13px 0 16px; color: #0f1115; }
 .theme-desktop .intro p strong { color: #0f1115; }
-.theme-desktop .intro-record { margin-top: 10px; color: #3a3f46; }
-.theme-desktop .intro-record .icon { color: #a06a00; }
-.theme-desktop .intro-record strong { color: #0f1115; }
+/* Rekor, robotun yüzündeki gibi yeşil yanan gömme bir göstergedir. */
+.theme-desktop .intro-record { border: 2px solid #0f1115; border-radius: 0; background: #0c1710; color: #62ff83b3; box-shadow: var(--sunken); font-family: var(--measure); }
+.theme-desktop .intro-record .icon { color: #ffd966; }
+.theme-desktop .intro-record strong { color: #62ff83; text-shadow: 0 0 6px #62ff8380; }
+/* Mod listesi: açık modlar kabartmalı düğme, rekor yeşil gösterge; kilitliler soluk ve kesik çizgili. */
+.theme-desktop .mode-title { color: #0f1115; }
+.theme-desktop .mode-button { border: 2px solid #0f1115; border-radius: 0; background: #c4c7cb; color: #0f1115; box-shadow: var(--raised); }
+.theme-desktop .mode-button:hover:not(:disabled) { background: #d8dadd; }
+.theme-desktop .mode-button:active:not(:disabled) { background: #b3b7bc; box-shadow: var(--sunken); }
+.theme-desktop .mode-button i { border-width: 2px; border-radius: 0; background: #e9eaec; }
+.theme-desktop .mode-button span { min-width: 98px; padding: 3px 7px; border: 2px solid #0f1115; background: #0c1710; color: #62ff83; box-shadow: var(--sunken); text-align: center; text-shadow: 0 0 6px #62ff8380; }
+.theme-desktop .mode-button.is-locked { opacity: 1; border-style: dashed; background: #b3b7bc; color: #5d6168; box-shadow: none; }
+.theme-desktop .mode-button.is-locked i { background: transparent; }
+.theme-desktop .mode-button.is-locked span { min-width: 0; padding: 0; border: 0; background: none; color: #4a4e55; box-shadow: none; text-shadow: none; }
+.theme-desktop .mode-back { color: #0f1115; }
+.theme-desktop .rush-record { border-color: #62ff8355; }
 .theme-desktop .key-hint, .theme-desktop .swipe-guide { color: #3a3f46; }
 .theme-desktop kbd { border: 1px solid #0f1115; border-radius: 0; background: #efefec; color: #0f1115; }
 
 .theme-desktop .lives { top: 30px; left: 38px; }
+.theme-desktop .lane-tag { top: 31px; left: 150px; border: 2px solid #0f1115; border-radius: 0; background: #efe6d0; color: #0f1115; box-shadow: 3px 3px 0 #0000004d; }
+.theme-desktop .lane-over { background: #1636b4e6; color: #fff; font-family: var(--measure); }
+.theme-desktop .lane-over b { padding: 2px 10px; background: #e6e8ee; color: #1636b4; letter-spacing: 0; }
+.theme-desktop .lane-over span { color: #cfd9ff; }
+.theme-desktop .lane-over strong { color: #fff; }
 .theme-desktop .run-cue { top: 28px; }
 .theme-desktop .lives svg { fill: #0c1710; stroke: #efe6d0; filter: drop-shadow(0 0 0 #0f1115) drop-shadow(1px 1px 0 #0f1115) drop-shadow(-1px -1px 0 #0f1115); }
 .theme-desktop .lives .is-lost { stroke: #7d7666; }
@@ -239,6 +257,11 @@
   .theme-desktop .guide-balloon { max-width: min(520px, 80%); padding: 6px 12px; }
   .theme-desktop .guide-balloon p { font-size: .88rem; }
   .theme-desktop .lives { top: 18px; }
+  .theme-desktop .lane-tag { top: 18px; left: 130px; }
+  .theme-desktop .arena.is-duo .lane-tag { top: 11px; left: 110px; }
+  .theme-desktop .arena.is-duo .lives { top: 11px; }
+  .theme-desktop .arena.is-duo .run-cue { top: 9px; }
+  .theme-desktop .arena.is-duo .stats { top: 9px; right: 30px; padding: 1px 7px; }
   .theme-desktop .intro { padding: 33px 14px 8px; transform: translate(-9px, 0); }
   .theme-desktop .intro::before { padding: 2px 8px; }
   .theme-desktop .intro h1 { font-size: 1.7rem; }
@@ -248,6 +271,8 @@
 }
 
 /* Kasa her zaman sayfayı kaplar, tüp kalan alanı doldurur */
+/* Telefonun çentik ve alt çubuk payı da kasa renginde kalır; sayfa rengi görünmez. */
+.theme-desktop.immersive main.shell { background: #bfb290; }
 .theme-desktop.immersive .console { display: flex; border-radius: 0; padding: 8px 9px 0; }
 .theme-desktop.immersive .tube { flex: 1; }
 .theme-desktop.immersive .arena { height: auto; }

@@ -1,17 +1,17 @@
 "use strict";
 
 const ui = Object.fromEntries([
-  "arena", "track", "intro", "best", "score", "combo", "speed", "sound", "pause-help",
+  "arena", "track", "intro", "duo", "modes", "mode-back", "unlocked", "score", "combo", "speed", "sound", "pause-help",
   "start", "pause", "paused", "resume", "pause-restart", "pause-menu", "result-menu", "result",
   "how", "guide", "result-reason", "result-score", "result-combo", "new-record", "retry",
   "cue", "cue-text", "presses", "stage", "stage-title", "stage-text", "stage-go", "lives", "instructions", "announcement"
 ].map((id) => [id, document.getElementById(id)]));
 
 const shapes = {
-  jump: { name: "Geniş boşluk", past: "geniş bir boşluktu", move: "zıplamaktı", color: "#70e6eb", dark: "#193644", width: 94 },
-  slide: { name: "Sarkan engel", past: "sarkan bir bloktu", move: "kaymaktı", color: "#ff83cd", dark: "#421a37", width: 55 },
-  dash: { name: "Çatlak duvar", past: "çatlak bir duvardı", move: "kırıp geçmekti", color: "#bf8bff", dark: "#2f1748", width: 40 },
-  back: { name: "Sallanan gülle", past: "sallanan bir gülleydi", move: "geri sıçramaktı", color: "#ffb35c", dark: "#46290f", width: 60 }
+  jump: { name: "Wide gap", past: "a wide gap", move: "jump", color: "#70e6eb", dark: "#193644", width: 94 },
+  slide: { name: "Hanging block", past: "a hanging block", move: "slide", color: "#ff83cd", dark: "#421a37", width: 55 },
+  dash: { name: "Cracked wall", past: "a cracked wall", move: "break through", color: "#bf8bff", dark: "#2f1748", width: 40 },
+  back: { name: "Swinging ball", past: "a swinging ball", move: "hop back", color: "#ffb35c", dark: "#46290f", width: 60 }
 };
 /* Yukarı üstünden, aşağı altından, sağ içinden geçer; sol geri çekilir. */
 const gapType = "jump";      // zemindeki boşluk
@@ -28,43 +28,52 @@ const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 const ctx = ui.track.getContext("2d");
 // Ana görünüm donan bilgisayar; ?tema=sehir neon şehri açar.
 const theme = document.documentElement.classList.contains("theme-desktop") ? createDesktopTheme(ctx, motionPreference) : null;
-const scene = theme ?? createScene(ctx, motionPreference);
+let scene = theme ?? createScene(ctx, motionPreference);
 if (theme) {
   for (const [type, look] of Object.entries(desktopShapes)) {
     Object.assign(shapes[type], look);
   }
-  ui.result.querySelector("h2").textContent = "SİSTEM DURDU";
-  ui.intro.querySelector("p").innerHTML = "Bu bilgisayar bir engel geriden geliyor. <strong>Önceki engelin hamlesini yap.</strong>";
+  ui.result.querySelector("h2").textContent = "SYSTEM HALTED";
+  ui.intro.querySelector("p").innerHTML = "This computer lags one obstacle behind. <strong>Do the previous obstacle’s move.</strong>";
   // Oyun verisi monitörde görünen ekranın parçasıdır: sağ üstte durur, ekranla birlikte kapanır.
   ui.lives.before(document.querySelector(".stats"));
   ui.instructions.querySelector(".dialog-example").innerHTML =
-    "Bu bilgisayar bir engel geriden geliyor, o yüzden önceki engelin hamlesini ister. Örneğin ilk engel eksik çubuk, ikinci engel sarkan menüyse ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.";
+    "This computer lags one obstacle behind, so it wants the previous obstacle’s move. For example, if the first obstacle is a taskbar gap and the second is a dropdown menu, <strong>jump</strong> at the second one. At the third one, <strong>slide</strong>.";
 }
+const resultTitle = ui.result.querySelector("h2").textContent;
+const resultLabels = [...ui.result.querySelectorAll(".results span")];
 // Hangi engelin hangi yön olduğu ana ekranda ve yardımda yazar.
 for (const item of document.querySelectorAll("[data-obstacle]")) item.textContent = shapes[item.dataset.obstacle].name;
 const accent = theme ? "#ffffff" : "#dbff55";
 const baseSpeed = 328;
 /*
-  Aşamalar puana bağlıdır: 100 puana kadar tekli, 300 puana kadar ikili, sonrası üçlüdür.
-  Her aşama başlangıç hızıyla açılır ve geçilen her hedefle biraz hızlanır.
-  Çoklu engelin parçaları arka arkaya gelir; sıradaki engelde hamleler aynı sırayla istenir.
-  Deneme için ?asama=2 ikiliden, ?asama=3 üçlüden başlatır.
+  Tek kişilik koşu bir moddur: birli, ikili, üçlü, dörtlü ya da beşli engeller.
+  Bir modda belli skoru geçen oyuncu bir sonraki modu açar; her modun rekoru ayrıdır.
+  Hız her geçilen engelle biraz artar. Çoklu engelin parçaları arka arkaya gelir;
+  sıradaki engelde hamleler aynı sırayla istenir.
+  Deneme için ?ac=5 bütün modları açar. İki kişilikte ?asama=2 ikiliden başlatır.
 */
-const stagePoints = [0, 100, 300];
-const maxStage = stagePoints.length;
-const paceStep = .03;
-const paceRise = 1.45;
-const stageParam = new URLSearchParams(location.search).get("asama");
-const firstStage = /^[123]$/.test(stageParam ?? "") ? Number(stageParam) : 1;
-const groupNames = [null, "engel", "ikili", "üçlü"];
+const modeNames = [null, "Singles", "Pairs", "Triples", "Quads", "Quints"];
+const unlockAt = [null, 50, 75, 100, 125]; // bu modda bu skoru geçen sonraki modu açar
+const maxStage = modeNames.length - 1;
+const paceStep = .01;
+const paceRise = 4; // en yüksek hız 5×
+const groupNames = [null, "obstacle", "pair", "triple", "quad", "quint"];
 const comboGap = 210;
-const firstHint = firstStage === 1
-  ? "İlk engel otomatik geçilir. Hamlesini hatırla."
-  : "İlk " + groupNames[firstStage] + " otomatik geçilir. Hamleleri sırasıyla hatırla.";
+const duoKeys = {
+  ArrowUp: [1, "jump"], ArrowDown: [1, "slide"], ArrowRight: [1, "dash"], ArrowLeft: [1, "back"],
+  KeyW: [2, "jump"], KeyS: [2, "slide"], KeyD: [2, "dash"], KeyA: [2, "back"]
+};
+function firstHint(size) {
+  return size === 1
+    ? "The first obstacle is cleared automatically. Remember its move."
+    : "The first " + groupNames[size] + " is cleared automatically. Remember its moves in order.";
+}
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const number = (value) => String(value).padStart(4, "0");
-const bestKey = "mindlag.best.v2"; // puan birimi değişti, eski rekorla kıyaslanmaz
+const bestKey = (size) => "mindlag.best.mode" + size;
+const unlockKey = "mindlag.unlocked";
 const maxLives = 3;
 const soundKey = "mindlag.sound";
 
@@ -87,10 +96,19 @@ function storeSetting(key, value) {
 const requestedRunner = new URLSearchParams(location.search).get("karakter");
 if (requestedRunner in RUNNERS) storeSetting("mindlag.character", requestedRunner);
 const savedRunner = requestedRunner in RUNNERS ? requestedRunner : readSetting("mindlag.character");
-const runner = createRunner(ctx, motionPreference, savedRunner in RUNNERS ? savedRunner : "robot", theme ? desktopSkin : {});
+const runnerKind = savedRunner in RUNNERS ? savedRunner : "robot";
+let runner = createRunner(ctx, motionPreference, runnerKind, theme ? desktopSkin : {});
 
-const savedBest = Number(readSetting(bestKey));
-let best = Number.isSafeInteger(savedBest) && savedBest > 0 ? savedBest : 0;
+function savedNumber(key) {
+  const value = Number(readSetting(key));
+  return Number.isSafeInteger(value) && value > 0 ? value : 0;
+}
+const bests = modeNames.map((name, size) => (size ? savedNumber(bestKey(size)) : 0));
+// Eski karışık koşuda 50 puanı geçen biri birli modu zaten geçmiştir.
+let unlocked = clamp(Math.max(1, savedNumber(unlockKey), savedNumber("mindlag.best.v2") >= unlockAt[1] ? 2 : 1), 1, maxStage);
+const unlockParam = Number(new URLSearchParams(location.search).get("ac"));
+if (unlockParam >= 1 && unlockParam <= maxStage) unlocked = Math.max(unlocked, unlockParam);
+let mode = 1; // tek kişilik koşunun engel boyu
 let sound = readSetting(soundKey) === "true";
 let audio;
 let state = "ready";
@@ -98,12 +116,72 @@ let run;
 let lastFrame;
 let idleTime = 0;
 let width = 0;
-let height = 0;
+let height = 0;     // bir oyuncunun şeridi; iki kişilikte ekranın yarısı
+let fullHeight = 0;
 let scale = 1;
 let floorY = 0;
 let runnerX = 0;
 let activeHint = "";
-let swipe;
+const swipes = new Map();
+let duo = false;
+let pickingDuo = false; // mod listesi iki kişilik oyun için mi açık
+let players = [];
+let current;
+let playerOne;
+let playerTwo;
+
+/*
+  Oyun tek oyuncu için yazıldı; iki kişilikte her oyuncunun koşusu, robotu, arka planı ve
+  şerit öğeleri sırayla ortak değişkenlere yerleştirilir, iş bitince geri alınır.
+*/
+function enterPlayer(player) {
+  run = player.run;
+  runner = player.runner;
+  scene = player.scene;
+  activeHint = player.hint;
+  pressOwner = player.pressOwner;
+  pressTimer = player.pressTimer;
+  pressLift = player.pressLift;
+  Object.assign(ui, player.el);
+}
+
+function leavePlayer(player) {
+  Object.assign(player, { run, hint: activeHint, pressOwner, pressTimer, pressLift });
+}
+
+function withPlayer(player, task) {
+  if (player === current) return task();
+  const before = current;
+  leavePlayer(before);
+  enterPlayer(player);
+  current = player;
+  try {
+    return task();
+  } finally {
+    leavePlayer(player);
+    enterPlayer(before);
+    current = before;
+  }
+}
+
+function eachPlayer(task) {
+  for (const player of players) withPlayer(player, task);
+}
+
+function runOf(player) {
+  return player === current ? run : player.run;
+}
+
+/* Tek ve iki kişilik arasında geçiş: şeritler, skor kutuları ve tuval ölçüsü değişir. */
+function setMode(next) {
+  if (players.length && duo === next) return;
+  duo = next;
+  players = duo ? [playerTwo, playerOne] : [playerOne];
+  ui.arena.classList.toggle("is-duo", duo);
+  Object.assign(playerOne.el, duo ? playerOne.duoStats : playerOne.soloStats);
+  Object.assign(ui, playerOne.el);
+  fitCanvas();
+}
 
 function soundEffect(effect) {
   if (!sound || !audio || audio.state !== "running") return;
@@ -155,15 +233,90 @@ function updateScore() {
   showBest();
 }
 
-/* Rekor menü penceresinde görünür; henüz yoksa satır gizli kalır. */
+/* Mod listesi: açık modlar rekoruyla, kilitliler açılma şartıyla görünür. */
 function showBest() {
-  ui.best.textContent = number(best);
-  ui.best.parentElement.hidden = !best;
+  for (const button of ui.modes.querySelectorAll("[data-mode]")) {
+    const size = Number(button.dataset.mode);
+    const open = size <= unlocked;
+    button.disabled = !open;
+    button.classList.toggle("is-locked", !open);
+    button.querySelector("span").textContent = open
+      ? (pickingDuo ? "2 PLAYERS" : bests[size] ? "BEST " + number(bests[size]) : "NEW")
+      : "Score " + unlockAt[size - 1] + " in " + modeNames[size - 1];
+  }
+}
+
+function openModes(forDuo = false) {
+  pickingDuo = forDuo === true;
+  ui.modes.querySelector(".mode-title").textContent = pickingDuo ? "2 Players: choose a mode" : "Choose a mode";
+  showBest();
+  ui.intro.classList.add("is-picking");
+  ui.modes.hidden = false;
+  ui.modes.querySelector(`[data-mode="${unlocked}"]`).focus({ preventScroll: true });
+}
+
+function closeModes() {
+  const back = pickingDuo ? ui.duo : ui.start;
+  ui.intro.classList.remove("is-picking");
+  ui.modes.hidden = true;
+  pickingDuo = false;
+  return back;
 }
 
 function updateLives() {
-  ui.lives.setAttribute("aria-label", run.lives + " hak kaldı");
+  ui.lives.setAttribute("aria-label", livesLeft(run.lives));
   [...ui.lives.children].forEach((icon, index) => icon.classList.toggle("is-lost", index >= run.lives));
+}
+
+/* Kazanılan hak robottan doğar, kavis çizerek üstteki boş hak yuvasına uçar; yuva yerine oturunca parlar. */
+function gainLife() {
+  run.lives++;
+  updateLives();
+  announce("Five in a row. " + livesLeft(run.lives) + ".");
+  soundEffect("seed");
+  burst(runnerX / scale, 50, "#7dff8a", 30);
+  const slot = ui.lives.children[run.lives - 1];
+  const lane = ui.lives.parentElement;
+  if (!slot) return;
+  if (motionPreference.matches) {
+    popLife(slot);
+    return;
+  }
+  slot.classList.add("is-arriving");
+  const box = lane.getBoundingClientRect();
+  const target = slot.getBoundingClientRect();
+  const fromX = runnerX, fromY = floorY - 112 * scale;
+  const toX = target.left + target.width / 2 - box.left, toY = target.top + target.height / 2 - box.top;
+  const midX = fromX + (toX - fromX) * .35, midY = Math.min(fromY, toY) - 40;
+  const at = (x, y, size, turn = 0) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${size}) rotate(${turn}deg)`;
+  const orb = document.createElement("div");
+  orb.className = "life-orb";
+  orb.innerHTML = '<i></i><svg viewBox="0 0 30 25"><use href="#i-life"/></svg><b>+1 LIFE</b>';
+  lane.append(orb);
+  orb.animate([
+    { transform: at(fromX, fromY + 30, .2), opacity: 0 },
+    { transform: at(fromX, fromY, 1.45, -6), opacity: 1, offset: .16 },
+    { transform: at(fromX, fromY - 10, 1.3, 6), offset: .44 },
+    { transform: at(midX, midY, 1, -10), offset: .72 },
+    { transform: at(toX, toY, .7, 0), opacity: 1 }
+  ], { duration: 1350, easing: "cubic-bezier(.45, 0, .3, 1)" }).finished.then(() => {
+    orb.remove();
+    slot.classList.remove("is-arriving");
+    if (slot.isConnected) popLife(slot);
+  }, () => orb.remove());
+}
+
+function popLife(slot) {
+  slot.classList.remove("is-gained");
+  void slot.getBoundingClientRect();
+  slot.classList.add("is-gained");
+  slot.addEventListener("animationend", () => slot.classList.remove("is-gained"), { once: true });
+}
+
+/* Koşu yeniden başlarken yarım kalan hak animasyonları temizlenir. */
+function clearLifeEffects() {
+  for (const orb of document.querySelectorAll(".life-orb")) orb.remove();
+  for (const icon of document.querySelectorAll(".lives .is-arriving, .lives .is-gained")) icon.classList.remove("is-arriving", "is-gained");
 }
 
 /* Tüplü ekranın açılma ("on"), kapanma ("off") ve mavi ekran ("blue") hareketi */
@@ -177,20 +330,21 @@ function screenEffect(name) {
 
 function setState(next) {
   state = next;
-  swipe = null;
+  swipes.clear();
   ui.arena.dataset.state = next;
   ui.intro.hidden = next !== "ready";
-  ui.cue.hidden = next !== "running" || !activeHint;
-  ui.lives.hidden = next === "ready" || next === "guide";
+  eachPlayer(() => {
+    ui.cue.hidden = next !== "running" || !activeHint;
+    ui.lives.hidden = next === "ready" || next === "guide";
+  });
   ui.guide.hidden = next !== "guide";
-  if (next === "ready") arrangeIntro();
   placeRunner();
   ui.paused.hidden = next !== "paused";
   ui.stage.hidden = next !== "stage";
   ui.result.hidden = next !== "ended";
   ui.pause.disabled = next !== "running" && next !== "paused";
-  ui.pause.setAttribute("aria-label", next === "paused" ? "Devam et" : "Duraklat");
-  ui.pause.title = next === "paused" ? "Devam et (Esc)" : "Duraklat (Esc)";
+  ui.pause.setAttribute("aria-label", next === "paused" ? "Resume" : "Pause");
+  ui.pause.title = next === "paused" ? "Resume (Esc)" : "Pause (Esc)";
   ui.pause.querySelector("use").setAttribute("href", next === "paused" ? "#i-play" : "#i-pause");
 }
 
@@ -198,16 +352,9 @@ function placeRunner() {
   runnerX = width * (state === "guide" ? guide.share() : width < 560 ? .21 : .185);
 }
 
-/* İlk kez gelene önce anlatım, oynayana önce koşu önerilir. */
-function arrangeIntro() {
-  const [first, second] = guide.seen() ? [ui.start, ui.how] : [ui.how, ui.start];
-  first.className = "primary-button";
-  second.className = "text-button";
-  first.parentNode.prepend(first);
-}
-
 /* Anlatım yalnızca donan bilgisayar hikâyesine aittir; şehirde yazılı kurallar açılır. */
 function showHow() {
+  mode = 1; // anlatım birli koşuyla biter
   if (theme) guide.begin();
   else openInstructions();
 }
@@ -255,13 +402,16 @@ function part(original, distance) {
 
 let openingType = null; // son koşunun ilk engeli
 
-function randomType(except) {
-  const types = Object.keys(shapes).filter((type) => type !== except);
-  return types[Math.floor(Math.random() * types.length)];
+/* Engeller koşunun tohumundan üretilir; iki kişilikte iki parkur birebir aynıdır. */
+function chance(number, salt) {
+  let mix = (run.seed ^ Math.imul(number + 1, 374761393) ^ Math.imul(salt + 1, 668265263)) >>> 0;
+  mix = Math.imul(mix ^ (mix >>> 13), 1274126177);
+  return ((mix ^ (mix >>> 16)) >>> 0) / 4294967296;
 }
 
-function stageNow() {
-  return Math.max(firstStage, stagePoints.filter((points) => run.score >= points).length);
+function randomType(except, roll) {
+  const types = Object.keys(shapes).filter((type) => type !== except);
+  return types[Math.floor(roll * types.length)];
 }
 
 /* Ekranda olmayan engeller güncel aşamaya göre yeniden üretilir; görünenler olduğu gibi kalır. */
@@ -278,13 +428,13 @@ function renewAhead() {
 function addObstacle() {
   const number = run.generated++;
   // Koşu her seferinde başka engelle açılır; ilk soru da açılışın aynısı olmaz.
-  const types = [randomType(number < 2 ? openingType : null)];
-  if (number === 0) openingType = types[0];
-  const size = stageNow();
-  while (types.length < size) types.push(randomType(types.at(-1)));
+  const types = [randomType(number < 2 ? run.opening : null, chance(number, 0))];
+  if (number === 0) run.opening = types[0];
+  const size = mode;
+  while (types.length < size) types.push(randomType(types.at(-1), chance(number, types.length)));
   // Önceki engelin görünen veya istenen parçaları kadar yer açılır.
   const longest = Math.max(1, ...run.obstacles.slice(-2).map((obstacle) => obstacle.types.length));
-  run.tail += number === 0 ? 1260 : 745 + Math.random() * 150 + (longest - 1) * comboGap;
+  run.tail += number === 0 ? 1260 : 745 + chance(number, 9) * 150 + (longest - 1) * comboGap;
   // Yeni aşamanın ilk engeli, koşunun başındaki gibi otomatik geçilir.
   const auto = number > 0 && size > (run.obstacles.at(-1)?.types.length ?? size);
   run.obstacles.push({
@@ -296,41 +446,56 @@ function addObstacle() {
 
 function start() {
   unlockAudio();
+  clearLifeEffects();
   if (state === "guide") guide.markDone();
-  run = {
-    time: 0, distance: 0, tail: 0, generated: 0, obstacles: [], index: 0,
-    memory: null, score: 0, combo: 0, cleared: 0, stageCleared: 0, pace: 1, initialBest: best,
-    movement: null, flash: null, feedback: null, particles: [], fall: null, cheerAt: -9,
-    bestCombo: 0, lives: maxLives, seedHint: firstHint, blinkUntil: -1
-  };
-  clearPresses();
-  runner.reset();
-  for (let count = 0; count < 4; count++) addObstacle();
-  activeHint = "";
+  closeModes();
+  const hintText = firstHint(mode);
+  const seed = Math.floor(Math.random() * 4294967296);
+  eachPlayer(() => {
+    run = {
+      seed, opening: openingType, out: false,
+      time: 0, distance: 0, tail: 0, generated: 0, obstacles: [], index: 0,
+      memory: null, score: 0, combo: 0, cleared: 0, stageCleared: 0, pace: 1, initialBest: bests[mode], unlockedNow: 0,
+      movement: null, flash: null, feedback: null, particles: [], fall: null, cheerAt: -9,
+      bestCombo: 0, lives: maxLives, seedHint: hintText, blinkUntil: -1
+    };
+    clearPresses();
+    runner.reset();
+    for (let count = 0; count < 4; count++) addObstacle();
+    activeHint = "";
+    ui.over.hidden = true;
+    updateScore();
+    updateLives();
+  });
+  openingType = run.opening;
   lastFrame = undefined;
-  updateScore();
-  updateLives();
   setState("running");
   screenEffect("on");
-  hint(firstHint);
-  announce("Koşu başladı. " + firstHint);
+  eachPlayer(() => hint(hintText));
+  announce((duo ? "Two-player " : "") + modeNames[mode] + " run started. " + hintText);
   ui.arena.focus({ preventScroll: true });
   soundEffect("start");
 }
 
 /* Koşu bırakılır; rekor zaten anında kaydedildiği için kaybolmaz. */
 function goMenu() {
-  run = undefined;
-  clearPresses();
-  activeHint = "";
-  runner.reset();
+  clearLifeEffects();
+  eachPlayer(() => {
+    run = undefined;
+    clearPresses();
+    activeHint = "";
+    runner.reset();
+    ui.over.hidden = true;
+  });
   ui.score.textContent = number(0);
   ui.combo.textContent = "×0";
   ui.speed.textContent = "1.0×";
   setState("ready");
+  setMode(false);
+  closeModes();
   animateRunner(0);
   draw();
-  announce("Ana menü");
+  announce("Main menu");
   ui.intro.querySelector(".primary-button").focus({ preventScroll: true });
 }
 
@@ -358,7 +523,7 @@ function beginFall(message) {
     hitAt: null, speed: Math.max(worldSpeed(), gap / .24),
     reach: { jump: -4, slide: 12, dash: 16, back: 26 }[type] + (type === gapType ? 0 : runner.nose)
   };
-  setState("falling");
+  if (!duo) setState("falling");
 }
 
 function stepFall(delta) {
@@ -378,7 +543,7 @@ function stepFall(delta) {
     burst(runnerX / scale + 12, fall.kind === "drop" ? 4 : 44, shapes[fall.target.original].color, 20);
   } else if (run.time - fall.hitAt > .85) {
     if (run.lives > 0) respawn();
-    else if (!theme || motionPreference.matches) finish(fall.message);
+    else if (!theme || motionPreference.matches || duo) finish(fall.message);
     else if (!fall.offAt) {
       fall.offAt = run.time;
       screenEffect("off");
@@ -413,12 +578,12 @@ function respawn() {
   const next = run.obstacles[run.index];
   next.parts = next.parts.filter((item) => item.original);
   next.commands = [];
-  run.seedHint = run.lives + " hak kaldı. Sıradaki engel otomatik, hamlesini hatırla.";
+  run.seedHint = livesLeft(run.lives) + ". The next obstacle is automatic: remember its move.";
   run.feedback = null;
   run.blinkUntil = run.time + 1.1;
   runner.reset();
   burst(runnerX / scale, 34, accent, 18);
-  setState("running");
+  if (!duo) setState("running");
   hint(run.seedHint);
   announce(run.seedHint);
   soundEffect("start");
@@ -426,12 +591,48 @@ function respawn() {
 }
 
 function finish(message) {
+  if (duo) {
+    // Hakları biten oyuncunun yarısı kapanır; diğeri koşmaya devam eder.
+    run.out = true;
+    clearPresses();
+    ui.over.querySelector("strong").textContent = number(run.score);
+    ui.over.hidden = false;
+    hint("");
+    soundEffect("off");
+    if (players.every((player) => runOf(player).out)) finishDuo();
+    return;
+  }
+  ui.result.querySelector("h2").textContent = resultTitle;
+  resultLabels[0].textContent = "SCORE";
+  resultLabels[1].textContent = "BEST COMBO";
   ui["result-reason"].textContent = message;
   ui["result-score"].textContent = number(run.score);
   ui["result-combo"].textContent = "×" + run.bestCombo;
   ui["new-record"].hidden = run.score <= run.initialBest;
+  ui.unlocked.hidden = !run.unlockedNow;
+  if (run.unlockedNow) ui.unlocked.textContent = "New mode unlocked: " + modeNames[run.unlockedNow] + "!";
   setState("ended");
-  announce("Koşu bitti. " + message);
+  announce("Run over. " + message);
+  ui.retry.focus({ preventScroll: true });
+}
+
+function finishDuo() {
+  const one = runOf(playerOne).score;
+  const two = runOf(playerTwo).score;
+  const title = one === two ? "IT’S A TIE" : "PLAYER " + (one > two ? 1 : 2) + " WINS";
+  ui.result.querySelector("h2").textContent = title;
+  resultLabels[0].textContent = "PLAYER 1";
+  resultLabels[1].textContent = "PLAYER 2";
+  ui["result-reason"].textContent = one === two ? "You both scored the same." : "Won by " + Math.abs(one - two) + " points.";
+  ui["result-score"].textContent = number(one);
+  ui["result-combo"].textContent = number(two);
+  ui["new-record"].hidden = true;
+  const opened = Math.max(...players.map((player) => runOf(player).unlockedNow));
+  ui.unlocked.hidden = !opened;
+  if (opened) ui.unlocked.textContent = "New mode unlocked: " + modeNames[opened] + "!";
+  setState("ended");
+  screenEffect("blue");
+  announce("Run over. " + title + ". " + ui["result-reason"].textContent);
   ui.retry.focus({ preventScroll: true });
 }
 
@@ -457,7 +658,7 @@ function animateMove(type, secondsToPass) {
 
 function enterMove(input) {
   if (state === "guide") guide.input(input);
-  if (state !== "running" || !run.memory) return;
+  if (state !== "running" || !run.memory || run.fall || run.out) return;
   const obstacle = run.obstacles[run.index];
   if (obstacle.commands.length >= run.memory.length) {
     // Robot hamleye başlayana kadar fikir değişebilir: sıra doluyken yeni basış,
@@ -510,7 +711,9 @@ function placePresses(x) {
   pressLift += (Math.max(0, lift) - pressLift) * .35;
   const size = Math.round(clamp(30 * scale + 4, 28, 40));
   ui.presses.style.setProperty("--size", size + "px");
-  const left = clamp((x + offset) * scale, size * 1.8, width - size * 1.8);
+  // Satır robotun üstünde ortalanır; beşli gibi uzun satırlar ekranın kenarından taşmaz.
+  const half = ui.presses.childElementCount * size * .62 + size * .6;
+  const left = clamp((x + offset) * scale, half, width - half);
   ui.presses.style.translate = left + "px " + (floorY - (86 + pressLift) * scale) + "px";
 }
 
@@ -525,16 +728,21 @@ function markPress(index, mark) {
 function finishPresses() {
   ui.presses.classList.add("is-finished");
   const owner = pressOwner;
-  pressTimer = setTimeout(() => owner === pressOwner && clearPresses(), 700);
+  const player = current;
+  pressTimer = setTimeout(() => withPlayer(player, () => owner === pressOwner && clearPresses()), 700);
+}
+
+function livesLeft(count) {
+  return count + (count === 1 ? " life left" : " lives left");
 }
 
 function needText(step) {
   if (run.memory.length === 1) {
     const expected = shapes[run.memory[0]];
-    return "Önceki engel " + expected.past + ". Gerekli hamle " + expected.move + ".";
+    return "The previous obstacle was " + expected.past + ". The move was: " + expected.move + ".";
   }
-  const names = run.memory.map((type) => shapes[type].name.toLocaleLowerCase("tr")).join(", sonra ");
-  return "Önceki " + groupNames[run.memory.length] + ": " + names + ". " + (step + 1) + ". hamle " + shapes[run.memory[step]].move + ".";
+  const names = run.memory.map((type) => shapes[type].name.toLowerCase()).join(", then ");
+  return "Previous " + groupNames[run.memory.length] + ": " + names + ". Move " + (step + 1) + " was: " + shapes[run.memory[step]].move + ".";
 }
 
 /* Komut bekler; robot hamleyi engelin önünde yapar ve doğruluğu o an belli olur. */
@@ -564,37 +772,38 @@ function performCommand(obstacle) {
   animateMove(input, seconds);
 }
 
+/* İki kişilikte her oyuncu kendi yarısında kaydırır; iki parmak aynı anda çalışır. */
 function beginSwipe(event) {
-  if (state !== "running" && state !== "guide" || event.pointerType !== "touch" || !event.isPrimary) return;
-  if (event.target.closest("button")) return;
-  swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  if (state !== "running" && state !== "guide" || event.pointerType !== "touch") return;
+  if (!duo && !event.isPrimary || event.target.closest("button")) return;
+  const box = ui.arena.getBoundingClientRect();
+  const player = duo ? (event.clientY - box.top < box.height / 2 ? playerTwo : playerOne) : playerOne;
+  swipes.set(event.pointerId, { x: event.clientX, y: event.clientY, player });
   ui.arena.setPointerCapture(event.pointerId);
 }
 
 function readSwipe(event) {
-  if (event.pointerId !== swipe?.id) return;
+  const swipe = swipes.get(event.pointerId);
+  if (!swipe) return;
   const dx = event.clientX - swipe.x;
   const dy = event.clientY - swipe.y;
   const horizontal = Math.abs(dx);
   const vertical = Math.abs(dy);
   if (Math.max(horizontal, vertical) < 30 || Math.min(horizontal, vertical) > Math.max(horizontal, vertical) * .78) return;
 
-  swipe = null;
-  if (horizontal > vertical) {
-    enterMove(dx > 0 ? "dash" : "back");
-  } else {
-    enterMove(dy < 0 ? "jump" : "slide");
-  }
+  swipes.delete(event.pointerId);
+  const move = horizontal > vertical ? (dx > 0 ? "dash" : "back") : (dy < 0 ? "jump" : "slide");
+  withPlayer(swipe.player, () => enterMove(move));
 }
 
 function clearSwipe(event) {
-  if (event.pointerId === swipe?.id) swipe = null;
+  swipes.delete(event.pointerId);
 }
 
 function passPart(obstacle) {
   const first = run.memory === null;
   if (!first && !obstacle.parts[obstacle.done].chosen) {
-    beginFall("Komut vermeden engele vardın. " + needText(obstacle.done));
+    beginFall("You reached the obstacle without a command. " + needText(obstacle.done));
     return;
   }
   obstacle.done++;
@@ -607,13 +816,13 @@ function passPart(obstacle) {
   const next = run.obstacles[run.index];
   if (next.auto) {
     run.memory = null;
-    run.seedHint = "İlk " + groupNames[next.types.length] + " otomatik geçilir. Hamleleri sırasıyla hatırla.";
+    run.seedHint = "The first " + groupNames[next.types.length] + " is cleared automatically. Remember its moves in order.";
   }
   while (next.parts.length < (run.memory?.length ?? 0)) {
     next.parts.push({ ...part(null, next.distance + next.parts.length * comboGap), number: next.number });
   }
   if (first) {
-    run.feedback = { text: (obstacle.number === 0 || obstacle.auto ? "İlk " + groupNames[needed] : "Engel") + " hafızada", until: run.time + .9 };
+    run.feedback = { text: (obstacle.number === 0 || obstacle.auto ? "First " + groupNames[needed] : "Obstacle") + " memorized", until: run.time + .9 };
     soundEffect("seed");
   } else {
     run.combo++;
@@ -622,20 +831,23 @@ function passPart(obstacle) {
     run.cheerAt = run.time;
     run.cleared++;
     run.stageCleared++;
-    const stage = stageNow();
     // Her hamle 1 puan; 5 hedeflik her kesintisiz seri +1 ekler (en çok +4).
     const points = needed + Math.min(4, Math.floor((run.combo - 1) / 5));
     run.score += points;
-    if (run.score > best) {
-      best = run.score;
-      storeSetting(bestKey, best);
+    if (!duo && run.score > bests[mode]) {
+      bests[mode] = run.score;
+      storeSetting(bestKey(mode), run.score);
     }
-    run.feedback = { text: [null, "Doğru hamle!  +", "İkili tamam!  +", "Üçlü tamam!  +"][needed] + points, until: run.time + .7 };
+    run.feedback = null;
     soundEffect("correct");
-    if (stageNow() > stage) {
-      run.stageCleared = 0;
-      renewAhead();
-      run.feedback = { text: stagePoints[stage] + " puan! Sırada " + [null, null, "ikililer", "üçlüler"][stage + 1] + " var, hız başa döndü.", until: run.time + 2.4 };
+    // Art arda 5 başarılı grup bir hak geri verir; en çok başlangıçtaki kadar hak olur.
+    if (run.combo % 5 === 0 && run.lives < maxLives) gainLife();
+    // Modun eşiği geçilince sonraki mod açılır; koşu sürer. İki kişilikte de aynı kilit açılır.
+    if (mode === unlocked && mode < maxStage && run.score >= unlockAt[mode]) {
+      unlocked = mode + 1;
+      storeSetting(unlockKey, unlocked);
+      run.unlockedNow = unlocked;
+      run.feedback = { text: modeNames[unlocked] + " unlocked!", until: run.time + 2.4 };
       announce(run.feedback.text);
       soundEffect("seed");
     }
@@ -647,11 +859,15 @@ function passPart(obstacle) {
 /* Yeni aşamanın ilk engeli görününce oyun durur ve otomatik geçileceği anlatılır. */
 function briefStage(obstacle) {
   obstacle.briefed = true;
+  // İki kişilikte ikisine de aynı engel gelir; bilgi bir kez verilir.
+  for (const player of players) {
+    for (const entry of runOf(player)?.obstacles ?? []) if (entry.number === obstacle.number) entry.briefed = true;
+  }
   const size = obstacle.types.length;
-  const [name, seen, next] = size === 2 ? ["İkililer", "ikiliyi", "ikilide"] : ["Üçlüler", "üçlüyü", "üçlüde"];
-  ui["stage-title"].textContent = name + " başlıyor";
-  ui["stage-text"].textContent = "Şimdi gelen ilk " + seen + " robot kendisi geçecek. Parçalarını sırayla aklında tut: sonraki " + next + " " +
-    (size === 2 ? "iki" : "üç") + " hamleyi aynı sırayla yapacaksın.";
+  const group = groupNames[size];
+  ui["stage-title"].textContent = (size === 2 ? "Pairs" : "Triples") + " incoming";
+  ui["stage-text"].textContent = "The robot will clear this first " + group + " on its own. Memorize its parts in order: on the next " + group + " you will do the same " +
+    (size === 2 ? "two" : "three") + " moves in the same order.";
   announce(ui["stage-title"].textContent + ". " + ui["stage-text"].textContent);
   setState("stage");
   ui["stage-go"].focus({ preventScroll: true });
@@ -678,7 +894,7 @@ function step(delta) {
   let obstacle = run.obstacles[run.index];
   if (!obstacle.seen && obstacle.distance - run.distance < (width - runnerX - 35 * scale) / scale) {
     obstacle.seen = true;
-    announce("Yaklaşan engel: " + obstacle.types.map((type) => shapes[type].name).join(", sonra "));
+    if (!duo) announce("Incoming: " + obstacle.types.map((type) => shapes[type].name).join(", then "));
   }
   const opening = obstacle.parts[obstacle.done];
   if (!run.memory && !opening.chosen && remaining(opening) < moveLead(opening.original)) {
@@ -690,10 +906,11 @@ function step(delta) {
   breakWalls();
   if (remaining(obstacle.parts[obstacle.done]) <= 0) {
     passPart(obstacle);
-    if (state !== "running") return;
+    if (state !== "running" || run.fall) return;
     obstacle = run.obstacles[run.index];
   }
   if (run.memory) performCommand(obstacle);
+  if (run.fall) return;
   // Yeni aşamanın ilk engeli bütün parçalarıyla ekrana girince bilgi verilir.
   // Dar ekranda hepsi sığmazsa robot hamleye başlamadan önce yine durur.
   const lastEnd = obstacle.parts.at(-1).distance + shapes[obstacle.types.at(-1)].width - run.distance;
@@ -721,12 +938,14 @@ function fitCanvas() {
   const ratio = Math.min(2, window.devicePixelRatio || 1);
   // Açılma ve kapanma hareketi ekranı küçültür; ölçü bundan etkilenmesin.
   width = ui.track.clientWidth;
-  height = ui.track.clientHeight;
+  fullHeight = ui.track.clientHeight;
+  height = duo ? Math.floor(fullHeight / 2) : fullHeight;
+  playerOne.top = fullHeight - height;
   scale = clamp(Math.min(width / 850, height / 390), .51, 1.14);
   floorY = theme ? height - theme.floorDepth * scale : height * (height < 335 ? .82 : .81);
   placeRunner();
   ui.track.width = Math.round(width * ratio);
-  ui.track.height = Math.round(height * ratio);
+  ui.track.height = Math.round(fullHeight * ratio);
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   draw();
 }
@@ -967,7 +1186,27 @@ function drawParticles() {
 
 function draw() {
   if (!width || !height) return;
-  ctx.clearRect(0, 0, width, height);
+  ctx.clearRect(0, 0, width, fullHeight);
+  if (!duo) {
+    drawLane();
+    return;
+  }
+  for (const player of players) {
+    withPlayer(player, () => {
+      ctx.save();
+      ctx.translate(0, player.top);
+      ctx.beginPath();
+      ctx.rect(0, 0, width, height);
+      ctx.clip();
+      drawLane();
+      ctx.restore();
+    });
+  }
+  // Üst oyuncunun görev çubuğu ile alt oyuncunun masaüstü arasında ince bir hat
+  rectangle(0, playerOne.top - 1, width, 2, theme ? "#0f1115" : "#3a2b4e");
+}
+
+function drawLane() {
   const time = run?.time ?? idleTime;
   const worldWidth = width / scale;
   const x = runnerX / scale;
@@ -986,7 +1225,7 @@ function draw() {
     { x: worldWidth * .64, original: "back" },
     { x: worldWidth * .78, original: "slide" },
     { x: worldWidth * .915, original: "dash" }
-  ] : run.obstacles
+  ] : !run ? [] : run.obstacles
     .flatMap((obstacle) => obstacle.parts)
     .filter((item) => item.original || item.chosen)
     .map((item) => ({ ...item, x: x + item.distance - run.distance }))
@@ -1033,7 +1272,7 @@ function draw() {
   ctx.restore();
   if (run && state !== "guide") placePresses(x);
   const sinceHit = state === "guide" ? Math.max(0, run.time - guide.view.shakeAt) : run?.fall?.hitAt != null ? run.time - run.fall.hitAt : 1;
-  if (theme && sinceHit < .32 && !motionPreference.matches) theme.shake(ui.track, 1 - sinceHit / .32, run.time);
+  if (theme && !duo && sinceHit < .32 && !motionPreference.matches) theme.shake(ui.track, 1 - sinceHit / .32, run.time);
   if (run?.flash && !motionPreference.matches) {
     const opacity = clamp(1 - (run.time - run.flash.at) / .16, 0, 1);
     if (opacity > 0) {
@@ -1063,7 +1302,17 @@ function animateRunner(delta) {
 function frame(timestamp) {
   const delta = lastFrame === undefined ? 0 : Math.min((timestamp - lastFrame) / 1000, .055);
   lastFrame = timestamp;
-  if (state === "running") {
+  if (state === "running" && duo) {
+    for (const player of players) {
+      withPlayer(player, () => {
+        if (state !== "running" || run.out) return;
+        if (run.fall) stepFall(delta);
+        else step(delta);
+        animateRunner(delta);
+      });
+    }
+    draw();
+  } else if (state === "running") {
     step(delta);
     animateRunner(delta);
     draw();
@@ -1088,9 +1337,21 @@ function openInstructions() {
   ui.instructions.showModal();
 }
 
-ui.start.addEventListener("click", start);
+function startMode(size) {
+  if (size > unlocked) return;
+  mode = size;
+  setMode(pickingDuo);
+  start();
+}
+
+ui.start.addEventListener("click", () => openModes(false));
+ui["mode-back"].addEventListener("click", () => closeModes().focus({ preventScroll: true }));
+for (const button of ui.modes.querySelectorAll("[data-mode]")) {
+  button.addEventListener("click", () => startMode(Number(button.dataset.mode)));
+}
+ui.duo.addEventListener("click", () => openModes(true));
 ui.how.addEventListener("click", showHow);
-guide.skip.addEventListener("click", start);
+guide.skip.addEventListener("click", () => startMode(1));
 ui.arena.addEventListener("click", (event) => {
   if (state === "guide" && !event.target.closest("button")) guide.tap();
 });
@@ -1127,7 +1388,17 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     if (event.repeat) return;
     if (state === "ready" && !guide.seen()) showHow();
+    else if (state === "ready" && ui.modes.hidden) openModes(false);
     else start();
+  } else if (state === "ready" && !ui.modes.hidden && /^(Digit|Numpad)[1-5]$/.test(code)) {
+    event.preventDefault();
+    if (!event.repeat) startMode(Number(code.at(-1)));
+  } else if (state === "ready" && !ui.modes.hidden && code === "Escape") {
+    event.preventDefault();
+    closeModes().focus({ preventScroll: true });
+  } else if ((code === "Digit2" || code === "Numpad2") && state === "ready") {
+    event.preventDefault();
+    if (!event.repeat) openModes(true);
   } else if (state === "guide" && code === "Escape") {
     event.preventDefault();
     if (!event.repeat) guide.leave();
@@ -1149,7 +1420,11 @@ document.addEventListener("keydown", (event) => {
   } else if (code === "Escape" && (state === "running" || state === "paused")) {
     event.preventDefault();
     if (!event.repeat) togglePause();
-  } else if (commands[code] && (state === "running" || state === "guide")) {
+  } else if (duo && duoKeys[code] && state === "running") {
+    event.preventDefault();
+    const [seat, move] = duoKeys[code];
+    if (!event.repeat) withPlayer(seat === 1 ? playerOne : playerTwo, () => enterMove(move));
+  } else if (commands[code] && !duo && (state === "running" || state === "guide")) {
     event.preventDefault();
     if (!event.repeat) enterMove(commands[code]);
   }
@@ -1160,9 +1435,46 @@ document.addEventListener("visibilitychange", () => {
 });
 motionPreference.addEventListener("change", draw);
 ui.arena.tabIndex = -1;
+
+/* Şeritler: birinci oyuncununki sayfada hazır, ikincininki ondan kopyalanır. */
+const laneOne = ui.arena.querySelector(".lane-one");
+const laneStats = (lane) => {
+  const [score, combo, speed] = lane.querySelectorAll(".stats dd");
+  return { score, combo, speed };
+};
+const laneParts = (lane) => ({
+  lives: lane.querySelector(".lives"), presses: lane.querySelector(".presses"), cue: lane.querySelector(".run-cue"),
+  "cue-text": lane.querySelector(".run-cue span"), over: lane.querySelector(".lane-over")
+});
+laneOne.querySelector(".lane-over b").textContent = resultTitle;
+if (!theme) {
+  // Şehirde skor üst çubuktadır; iki kişilikte her şeridin kendi skoru olur.
+  const stats = document.querySelector(".stats").cloneNode(true);
+  stats.classList.add("lane-stats");
+  laneOne.prepend(stats);
+}
+const laneTwo = laneOne.cloneNode(true);
+laneTwo.className = "lane lane-two";
+for (const item of [...laneTwo.querySelectorAll("[id]"), ...laneOne.querySelectorAll(".lane-stats [id]")]) item.removeAttribute("id");
+laneOne.before(laneTwo);
+laneOne.querySelector(".lane-tag").innerHTML = "PLAYER 1<span> · ← ↑ ↓ →</span>";
+laneTwo.querySelector(".lane-tag").innerHTML = "PLAYER 2<span> · W A S D</span>";
+const soloStats = { score: ui.score, combo: ui.combo, speed: ui.speed };
+playerOne = {
+  runner, scene, top: 0, run: undefined, hint: "", pressOwner: null, pressTimer: 0, pressLift: 0,
+  el: { ...laneParts(laneOne), ...soloStats }, soloStats, duoStats: laneStats(laneOne)
+};
+playerTwo = {
+  runner: createRunner(ctx, motionPreference, runnerKind, theme ? desktopSkin : {}),
+  scene: theme ? createDesktopTheme(ctx, motionPreference) : createScene(ctx, motionPreference),
+  top: 0, run: undefined, hint: "", pressOwner: null, pressTimer: 0, pressLift: 0,
+  el: { ...laneParts(laneTwo), ...laneStats(laneTwo) }
+};
+current = playerOne;
+players = [playerOne];
+Object.assign(ui, playerOne.el);
 showBest();
 updateSoundButton();
-arrangeIntro();
 animateRunner(0);
 new ResizeObserver(fitCanvas).observe(ui.track);
 screenEffect("on");

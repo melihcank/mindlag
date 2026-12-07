@@ -136,13 +136,12 @@ const guide = (() => {
 
   /* Engellerin cümle içindeki halleri */
   const WORDS = {
-    jump: { passed: "boşluğu", at: "boşluğun", deed: "zıplamak", show: "Boşluk çıkarsa üstünden zıplarım", key: ["yukarı ok", "yukarı kaydır"] },
-    slide: { passed: "menüyü", at: "menünün", deed: "kaymak", show: "Sarkan menünün altından kayarım", key: ["aşağı ok", "aşağı kaydır"] },
-    dash: { passed: "duvarı", at: "duvarın", deed: "kırıp geçmek", show: "Güvenlik duvarını kırıp geçerim", key: ["sağ ok", "sağa kaydır"] },
-    back: { passed: "kum saatini", at: "kum saatinin", deed: "geri sıçramak", show: "Kum saatinden geri sıçrarım", key: ["sol ok", "sola kaydır"] }
+    jump: { passed: "the gap", at: "the gap", deed: "jump", show: "If there’s a gap, I jump over it", key: ["up arrow", "swipe up"] },
+    slide: { passed: "the menu", at: "the menu", deed: "slide", show: "I slide under a dropdown menu", key: ["down arrow", "swipe down"] },
+    dash: { passed: "the wall", at: "the wall", deed: "break through", show: "I break through a firewall", key: ["right arrow", "swipe right"] },
+    back: { passed: "the hourglass", at: "the hourglass", deed: "hop back", show: "I hop back from an hourglass", key: ["left arrow", "swipe left"] }
   };
   const keyOf = (type) => key(...WORDS[type].key);
-  const capital = (words) => words[0].toLocaleUpperCase("tr") + words.slice(1);
 
   /* Engel ekranın sağ dışından gelir; en az "ahead" kadar ileride durur. */
   function add(type, ahead = 0) {
@@ -151,16 +150,6 @@ const guide = (() => {
     const item = part(type, at);
     run.obstacles.push({ number: 1, types: [type], distance: at, parts: [item], commands: [], done: 0, seen: true });
     return item;
-  }
-
-  /* Hamlenin tam ortasında geride donuk bir kopya bırakır. */
-  function copyAt(distance) {
-    let left = false;
-    return () => {
-      if (left || run.distance < distance) return;
-      left = true;
-      leaveCopy();
-    };
   }
 
   /* ---------- Sahneler ---------- */
@@ -179,8 +168,8 @@ const guide = (() => {
     view.mood = "cheer";
     yield* sink(34, 0, .55, 46);
     yield* wait(.3);
-    yield* say("Selam! Bu bilgisayarda yaşıyorum.", "wave");
-    yield* say("Ama son zamanlarda bir tuhaflık var...", "think");
+    yield* say("Hi! I live inside this computer.", "wave");
+    yield* say("But something’s been off lately...", "think");
 
     // 2. Sorun: ekran takıla takıla yürür, arkasında kopyaları kalır
     yield* travel(run.distance + 90, WALK);
@@ -196,14 +185,14 @@ const guide = (() => {
     }
     yield* travel(run.distance + 40, WALK);
     yield* act("think", 1);
-    yield* say("Bak, izlerim arkamda kaldı.", "point");
-    yield* say("Bir sorun var: bu bilgisayar kasıyor.", "think");
-    yield* say("Hep bir engel geriden geliyor.");
+    yield* say("Look, my copies are trailing behind me.", "point");
+    yield* say("Here’s the problem: this computer lags.", "think");
+    yield* say("It’s always one obstacle behind.");
     fadeCopies();
     yield* wait(.5);
 
     // 3. Hamleler: her engelin kendi hareketi
-    yield* say("Önce sana hamlelerimi göstereyim.");
+    yield* say("First, let me show you my moves.");
     for (const type of ["jump", "slide", "back", "dash"]) {
       const item = add(type);
       yield* travel(item.distance - 215);
@@ -214,66 +203,77 @@ const guide = (() => {
       yield* travel(run.distance + 30);
     }
     cheer();
-    yield* say("Ama bilgisayar kasınca iş değişiyor.", "think");
+    yield* say("But when the computer lags, things change.", "think");
 
-    // 4. Kural: robot menünün önünde, kopyası hâlâ boşlukta
+    /*
+      4. Kural: robot menünün önünde, kopyası (bilgisayar) boşluğun önünde.
+      Kopya hamleden önce, robotun duracağı yerin tam bir engel gerisinde bırakılır:
+      havada kalsa yarım engel geride görünürdü.
+    */
+    // Robot ile kopyası arası tam bir engel aralığıdır; ikisi de ekrana sığsın diye aralık kısa tutulur.
+    const STAND = 100;   // robotun engelin önünde durduğu mesafe
+    const SPACING = 300; // zıplayış en çok ~190 birim taşır; robot duracağı yeri geçmez
     const gap = add("jump");
-    const menu = add("slide", gap.distance + 354 - run.distance);
-    yield* travel(gap.distance - 170);
-    yield* perform(gap, "jump", copyAt(gap.distance + 40));
-    yield* travel(menu.distance - 152);
+    const menu = add("slide", gap.distance + SPACING - run.distance);
+    // Üçü birlikte eklenir; sonradan eklenen engel ekran dışına itilir ve aralık bozulurdu.
+    const wall = add("dash", menu.distance + SPACING - run.distance);
+    yield* travel(gap.distance - STAND);
+    yield* wait(.35);
+    leaveCopy();
+    yield* perform(gap, "jump");
+    yield* travel(menu.distance - STAND);
     yield* wait(.4);
-    yield* say("Ben buradayım, menünün önünde.", "show");
-    yield* say("Ama bilgisayar hâlâ orada, boşlukta!", "point");
-    yield* say("O yüzden benden boşluğun hamlesini istiyor.");
-    yield* say("Yani burada kaymıyorum, zıplıyorum!");
-    const wall = add("dash", menu.distance + 354 - run.distance);
+    yield* say("I’m here, right in front of the menu.", "show");
+    yield* say("But the computer is still one obstacle behind, at the gap!", "point");
+    yield* say("So it wants the gap’s move from me.");
+    yield* say("So here I don’t slide. I jump!");
     fadeCopies();
-    yield* perform(menu, "jump", copyAt(menu.distance + 40));
+    leaveCopy();
+    yield* perform(menu, "jump");
     yield* travel(run.distance + 20);
     cheer();
-    yield* say("Gördün mü? Menüde boşluğun hamlesini yaptım: zıpladım!", "cheer");
+    yield* say("See? At the menu I did the gap’s move: I jumped!", "cheer");
 
     // 5. İkinci örnek
-    yield* travel(Math.max(run.distance, wall.distance - 190));
-    yield* say("Şimdi duvardayım, ama bilgisayar hâlâ menüde.", "point");
-    yield* say("Menünün hamlesi neydi? Kaymak!", "think");
+    yield* travel(Math.max(run.distance, wall.distance - STAND));
+    yield* say("Now I’m at the wall, and the computer is at the menu.", "point");
+    yield* say("What was the menu’s move? Slide!", "think");
     fadeCopies();
     yield* perform(wall, "slide");
     yield* travel(run.distance + 20);
     cheer();
-    yield* say("Kural hep aynı: önündekini değil, bir öncekini yap.");
+    yield* say("The rule never changes: not the one in front, the one before.");
 
     // 6. Sıra sende: dünya durur ve bekler
-    yield* say("Hadi sıra sende. Acele yok, seni bekliyorum.");
+    yield* say("Your turn. No rush, I’ll wait for you.");
     const glass = add("back");
     yield* travel(glass.distance - 215);
-    yield* ask(glass, "dash", "Az önce duvarı geçtik. Şimdi hangi hamle?");
+    yield* ask(glass, "dash", "We just passed the wall. Which move now?");
     yield* perform(glass, "dash");
     yield* travel(run.distance + 30);
     cheer();
-    yield* say("Harika! Duvarın hamlesini yaptın.", "cheer");
+    yield* say("Great! You did the wall’s move.", "cheer");
     const second = add("jump");
     yield* travel(second.distance - 215);
-    yield* ask(second, "back", "Önümüzde boşluk var. Peki bir önceki engel neydi?");
+    yield* ask(second, "back", "There’s a gap ahead. But what was the obstacle before?");
     yield* perform(second, "back");
     yield* travel(run.distance + 30);
     cheer();
-    yield* say("İşte bu! Önceki kum saatiydi.", "cheer");
+    yield* say("That’s it! The one before was the hourglass.", "cheer");
 
     // 7. Dünya durmaz
-    yield* say("Şimdi durmuyoruz. Engeli geçer geçmez komut verebilirsin.");
+    yield* say("Now we keep going. You can give a command as soon as you clear an obstacle.");
     const third = add("slide", 1000);
-    yield* runThrough(third, "jump", "Boşluğu geçtik, sırada menü var.");
+    yield* runThrough(third, "jump", "We cleared the gap, the menu is next.");
     cheer();
     const fourth = add("dash", 1000);
-    yield* runThrough(fourth, "slide", "Güzel! Menüyü geçtik. Bir tane daha.");
+    yield* runThrough(fourth, "slide", "Nice! We cleared the menu. One more.");
     cheer();
 
     // 8. Bitiş
     yield* travel(run.distance + 60);
-    yield* say("Gerçek koşuda üç hakkın var ve gittikçe hızlanacağız.");
-    yield* say("Kaptın. Hadi koşalım!", "cheer");
+    yield* say("In a real run you have three lives, and we’ll keep speeding up.");
+    yield* say("You’ve got it. Let’s run!", "cheer");
     start();
   }
 
@@ -299,9 +299,9 @@ const guide = (() => {
   /* İlk yanlışta sebep, ikincisinde tuş söylenir. "expected" aynı zamanda önceki engelin türüdür. */
   function correction(item, expected, given, misses) {
     const { passed, at, deed } = WORDS[expected];
-    if (misses > 1) return capital(at) + " hamlesi " + deed + ": " + keyOf(expected) + ".";
-    if (given === item.original) return "Bu, önümüzdekinin hamlesi. Bilgisayar hâlâ öncekinde!";
-    return "O değil. Az önce " + passed + " geçtik, onun hamlesini yap.";
+    if (misses > 1) return "For " + at + ", " + deed + ": " + keyOf(expected) + ".";
+    if (given === item.original) return "That’s the move for the one in front. The computer is still at the obstacle before!";
+    return "Not that one. We just passed " + passed + ", do its move.";
   }
 
   function* ask(item, expected, question) {
@@ -344,7 +344,7 @@ const guide = (() => {
       view.moving = false;
       wrong();
       misses++;
-      yield* say(given ? correction(item, expected, given, misses) : "Geç kaldın! Komutu engele varmadan ver.", "dizzy");
+      yield* say(given ? correction(item, expected, given, misses) : "Too late! Give the command before you reach the obstacle.", "dizzy");
       // Sahne başa sarılır.
       const from = run.distance;
       view.moving = true;
@@ -354,7 +354,7 @@ const guide = (() => {
       }
       view.moving = false;
       yield* wait(.4);
-      show(misses > 1 ? correction(item, expected, null, misses) : "Bir daha deneyelim. Az önce " + WORDS[expected].passed + " geçtik.");
+      show(misses > 1 ? correction(item, expected, null, misses) : "Let’s try again. We just passed " + WORDS[expected].passed + ".");
       expect(true);
     }
     expect(false);
@@ -368,7 +368,7 @@ const guide = (() => {
     const share = guide.share();
     run = {
       time: 0, distance: 54 - width * share / scale, tail: 0, generated: 1, obstacles: [], index: 0,
-      memory: null, score: 0, combo: 0, cleared: 0, stageCleared: 0, pace: 1, initialBest: best,
+      memory: null, score: 0, combo: 0, cleared: 0, stageCleared: 0, pace: 1, initialBest: bests[1],
       movement: null, flash: null, feedback: null, particles: [], fall: null, cheerAt: -9,
       bestCombo: 0, lives: maxLives, seedHint: "", blinkUntil: -1
     };
@@ -444,8 +444,9 @@ const guide = (() => {
 
   return {
     view, begin, step, drawCopies, input, tap, leave, markDone, skip,
-    share: () => (width < 560 ? .36 : .34),
-    seen: () => readSetting(doneKey) !== null || best > 0,
+    // Robot ekranın biraz solunda durur; arkasında bir engel geride kalan kopyasına da yer kalır.
+    share: () => (width < 560 ? .46 : .44),
+    seen: () => readSetting(doneKey) !== null || bests.some((score) => score > 0),
     waiting: () => waiting
   };
 })();

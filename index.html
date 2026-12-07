@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="tr" class="immersive">
+<html lang="en" class="immersive">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0c0913">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="description" content="MINDLAG. Önceki engeli hatırla, doğru hamleyi yap ve sonsuz parkurda rekorunu kır.">
-  <title>MINDLAG — Refleks ve hafıza parkuru</title>
+  <meta name="description" content="MINDLAG. Remember the previous obstacle, make the right move and beat your best on an endless run.">
+  <title>MINDLAG — Reflex &amp; Memory Runner</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
   <script>
@@ -16,13 +16,13 @@
       document.querySelector('meta[name="theme-color"]').content = "#c4c7cb";
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=23">
-  <link rel="stylesheet" href="desktop.css?v=20">
+  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="stylesheet" href="desktop.css?v=27">
   <script defer src="runner.js?v=17"></script>
   <script defer src="scene.js?v=4"></script>
-  <script defer src="desktop.js?v=9"></script>
-  <script defer src="tutorial.js?v=7"></script>
-  <script defer src="game.js?v=50"></script>
+  <script defer src="desktop.js?v=12"></script>
+  <script defer src="tutorial.js?v=14"></script>
+  <script defer src="game.js?v=64"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -43,6 +43,7 @@
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
     <symbol id="i-life" viewBox="0 0 30 25"><rect x="2.5" y="2.5" width="25" height="20" rx="5"/><path class="alive" d="M11 10v5m8-5v5"/><path class="lost" d="m9 10 4 5m0-5-4 5m8-5 4 5m0-5-4 5"/></symbol>
+    <symbol id="i-duo" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19a5.5 5.5 0 0 1 11 0m2-1.6a4.5 4.5 0 0 1 6.5 1.6"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2 5m-3-2v-5h5"/></symbol>
   </svg>
@@ -54,18 +55,18 @@
   </svg>
 
   <main class="shell">
-    <section class="console" aria-label="MINDLAG parkuru">
+    <section class="console" aria-label="MINDLAG track">
       <div class="hud">
         <dl class="stats">
-          <div class="stat"><svg class="icon" aria-hidden="true"><use href="#i-score"/></svg><dt>SKOR</dt><dd id="score">0000</dd></div>
-          <div class="stat"><svg class="icon" aria-hidden="true"><use href="#i-combo"/></svg><dt>KOMBO</dt><dd id="combo">×0</dd></div>
-          <div class="stat"><svg class="icon" aria-hidden="true"><use href="#i-speed"/></svg><dt>HIZ</dt><dd id="speed">1.0×</dd></div>
+          <div class="stat"><svg class="icon" aria-hidden="true"><use href="#i-score"/></svg><dt>SCORE</dt><dd id="score">0000</dd></div>
+          <div class="stat"><svg class="icon" aria-hidden="true"><use href="#i-combo"/></svg><dt>COMBO</dt><dd id="combo">×0</dd></div>
+          <div class="stat"><svg class="icon" aria-hidden="true"><use href="#i-speed"/></svg><dt>SPEED</dt><dd id="speed">1.0×</dd></div>
         </dl>
         <div class="hud-controls">
-          <button class="icon-button pause-control" id="sound" type="button" aria-label="Ses" aria-pressed="false" title="Ses (M)">
+          <button class="icon-button pause-control" id="sound" type="button" aria-label="Sound" aria-pressed="false" title="Sound (M)">
             <svg class="icon" aria-hidden="true"><use href="#i-mute"/></svg>
           </button>
-          <button class="icon-button pause-control" id="pause" type="button" aria-label="Duraklat" title="Duraklat (Esc)" disabled>
+          <button class="icon-button pause-control" id="pause" type="button" aria-label="Pause" title="Pause (Esc)" disabled>
             <svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg>
           </button>
         </div>
@@ -79,64 +80,78 @@
 
         <div class="overlay intro" id="intro">
           <h1>MIND<span>LAG</span><em>.</em></h1>
-          <p>Bir önceki engeli hatırla. <strong>Onun hamlesini yap.</strong></p>
+          <p>Remember the previous obstacle. <strong>Do its move.</strong></p>
           <div class="intro-actions">
-            <button class="primary-button" id="start" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Koşuya başla</button>
-            <button class="text-button" id="how" type="button"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg> Nasıl oynanır?</button>
+            <button class="primary-button" id="start" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Start run</button>
+            <button class="secondary-button" id="how" type="button"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg> How to play</button>
+            <button class="secondary-button" id="duo" type="button"><svg class="icon" aria-hidden="true"><use href="#i-duo"/></svg> 2 Players</button>
           </div>
-          <div class="intro-record" hidden><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg> REKOR <strong id="best">0000</strong></div>
-          <div class="key-hint"><kbd>ENTER</kbd> ile başlat</div>
+          <div class="mode-list" id="modes" role="group" aria-label="Choose a mode" hidden>
+            <div class="mode-title">Choose a mode</div>
+            <button class="mode-button" data-mode="1" type="button"><b><i>1</i> Singles</b><span></span></button>
+            <button class="mode-button" data-mode="2" type="button"><b><i>2</i> Pairs</b><span></span></button>
+            <button class="mode-button" data-mode="3" type="button"><b><i>3</i> Triples</b><span></span></button>
+            <button class="mode-button" data-mode="4" type="button"><b><i>4</i> Quads</b><span></span></button>
+            <button class="mode-button" data-mode="5" type="button"><b><i>5</i> Quints</b><span></span></button>
+            <button class="text-button mode-back" id="mode-back" type="button">← Back</button>
+          </div>
+          <div class="key-hint"><span>Press <kbd>ENTER</kbd> to start</span></div>
           <div class="swipe-guide"><span>← <b data-obstacle="back"></b></span><span>↑ <b data-obstacle="jump"></b></span><span>↓ <b data-obstacle="slide"></b></span><span>→ <b data-obstacle="dash"></b></span></div>
         </div>
 
         <div class="guide" id="guide" hidden>
-          <button class="text-button guide-skip" id="guide-skip" type="button">Geç</button>
+          <button class="text-button guide-skip" id="guide-skip" type="button">Skip tutorial</button>
           <div class="guide-keys" id="guide-keys" hidden>
-            <span><i>←</i> <b data-obstacle="back"></b>: geri sıçra</span>
-            <span><i>↑</i> <b data-obstacle="jump"></b>: zıpla</span>
-            <span><i>↓</i> <b data-obstacle="slide"></b>: kay</span>
-            <span><i>→</i> <b data-obstacle="dash"></b>: kır geç</span>
+            <span><i>←</i> <b data-obstacle="back"></b>: hop back</span>
+            <span><i>↑</i> <b data-obstacle="jump"></b>: jump</span>
+            <span><i>↓</i> <b data-obstacle="slide"></b>: slide</span>
+            <span><i>→</i> <b data-obstacle="dash"></b>: break through</span>
           </div>
           <div class="guide-balloon" id="guide-balloon" hidden>
             <p id="guide-text"></p>
             <svg id="guide-tail" viewBox="0 0 26 40" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 11 39 24 0"/></svg>
           </div>
         </div>
-        <div class="lives" id="lives" role="img" aria-label="3 hak kaldı" hidden>
-          <svg viewBox="0 0 30 25"><use href="#i-life"/></svg><svg viewBox="0 0 30 25"><use href="#i-life"/></svg><svg viewBox="0 0 30 25"><use href="#i-life"/></svg>
-        </div>
-        <div class="presses" id="presses" aria-hidden="true"></div>
-        <div class="run-cue" id="cue" hidden>
-          <span id="cue-text"></span>
+        <div class="lane lane-one">
+          <div class="lives" id="lives" role="img" aria-label="3 lives left" hidden>
+            <svg viewBox="0 0 30 25"><use href="#i-life"/></svg><svg viewBox="0 0 30 25"><use href="#i-life"/></svg><svg viewBox="0 0 30 25"><use href="#i-life"/></svg>
+          </div>
+          <div class="presses" id="presses" aria-hidden="true"></div>
+          <div class="run-cue" id="cue" hidden>
+            <span id="cue-text"></span>
+          </div>
+          <div class="lane-tag"></div>
+          <div class="lane-over" hidden><b></b><span>SCORE <strong>0000</strong></span></div>
         </div>
         <div class="overlay state-overlay stage-overlay" id="stage" hidden>
           <div class="stage-box" role="dialog" aria-modal="true" aria-labelledby="stage-title" aria-describedby="stage-text">
-            <p class="stage-bar" aria-hidden="true">Bilgi</p>
+            <p class="stage-bar" aria-hidden="true">Info</p>
             <h2 id="stage-title"></h2>
             <p id="stage-text"></p>
-            <button class="primary-button" id="stage-go" type="button">Tamam, devam</button>
+            <button class="primary-button" id="stage-go" type="button">OK, continue</button>
           </div>
         </div>
         <div class="overlay state-overlay" id="paused" hidden>
-          <h2>Duraklatıldı</h2>
-          <button class="primary-button" id="resume" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Devam et</button>
-          <button class="text-button" id="pause-restart" type="button">Yeniden başlat</button>
-          <button class="text-button" id="pause-menu" type="button">Ana menü</button>
-          <button class="text-button" id="pause-help" type="button">Kurallar</button>
+          <h2>Paused</h2>
+          <button class="primary-button" id="resume" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Resume</button>
+          <button class="text-button" id="pause-restart" type="button">Restart</button>
+          <button class="text-button" id="pause-menu" type="button">Main menu</button>
+          <button class="text-button" id="pause-help" type="button">Rules</button>
         </div>
         <div class="overlay state-overlay" id="result" hidden>
-          <h2>Koşu bitti</h2>
+          <h2>Run over</h2>
           <p id="result-reason"></p>
           <div class="results">
-            <div><span>SKOR</span><strong id="result-score">0000</strong></div>
-            <div><span>EN UZUN KOMBO</span><strong id="result-combo">×0</strong></div>
+            <div><span>SCORE</span><strong id="result-score">0000</strong></div>
+            <div><span>BEST COMBO</span><strong id="result-combo">×0</strong></div>
           </div>
-          <p class="new-record" id="new-record" hidden>Yeni kişisel rekor!</p>
-          <button class="primary-button" id="retry" type="button"><svg class="icon" aria-hidden="true"><use href="#i-repeat"/></svg> Tekrar koş</button>
-          <button class="text-button" id="result-menu" type="button">Ana menü</button>
-          <div class="key-hint"><kbd>R</kbd> yeniden başlat · <kbd>Esc</kbd> ana menü</div>
+          <p class="new-record" id="new-record" hidden>New personal best!</p>
+          <p class="new-record" id="unlocked" hidden></p>
+          <button class="primary-button" id="retry" type="button"><svg class="icon" aria-hidden="true"><use href="#i-repeat"/></svg> Run again</button>
+          <button class="text-button" id="result-menu" type="button">Main menu</button>
+          <div class="key-hint"><kbd>R</kbd> restart · <kbd>Esc</kbd> main menu</div>
         </div>
-        <noscript><p class="no-script">Oynamak için JavaScript’i etkinleştir.</p></noscript>
+        <noscript><p class="no-script">Enable JavaScript to play.</p></noscript>
       </div>
       </div>
     </section>
@@ -144,22 +159,24 @@
 
   <dialog id="instructions" aria-labelledby="instructions-title">
     <div class="dialog-heading">
-      <h2 id="instructions-title">Nasıl oynanır?</h2>
-      <form method="dialog"><button class="icon-button" aria-label="Kapat" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      <h2 id="instructions-title">How to play</h2>
+      <form method="dialog"><button class="icon-button" aria-label="Close" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
     </div>
     <ol>
-      <li>Üç hakkın var. İlk engel otomatik geçilir, hamlesini aklında tut. Hak kaybedince de sıradaki engel otomatik geçilir.</li>
-      <li>Bir engeli geçer geçmez sıradaki engel için komut verebilirsin. <strong>Önceki engelin</strong> hamlesini seç. Robot hamleye başlayana kadar fikrini değiştirebilirsin: tuşlar dolduktan sonra yeni basış, yapılmamış hamleleri baştan yazar.</li>
-      <li>100 puanda <strong>ikililer</strong>, 300 puanda <strong>üçlüler</strong> başlar; her yeni aşamanın ilk engeli otomatik geçilir ve hız başa döner. Önceki engelde kaç parça gördüysen o kadar hamleyi aynı sırayla ver.</li>
+      <li>You have three lives. The first obstacle is cleared automatically: remember its move. After you lose a life, the next obstacle is cleared automatically too. Clear 5 obstacles in a row (5 pairs in Pairs, and so on) to win a life back, up to three.</li>
+      <li>As soon as you clear an obstacle, you can give the command for the next one. Choose the <strong>previous obstacle’s</strong> move. You can change your mind until the robot starts the move: once the keys are full, a new press rewrites the moves not done yet.</li>
+      <li>Choose a mode after <strong>Start run</strong>: Singles, Pairs, Triples, Quads or Quints. In Pairs every obstacle has two parts, in Triples three, and so on. Give as many moves as the parts you saw on the previous obstacle, in the same order.</li>
+      <li>Every mode starts locked except Singles. Score 50 in Singles to unlock Pairs, 75 in Pairs for Triples, 100 in Triples for Quads and 125 in Quads for Quints. Each mode keeps its own best score.</li>
+      <li>In <strong>2 Players</strong> mode the screen splits in two and you both get the same obstacles. The bottom player uses the arrow keys, the top player uses W A S D; on a phone, each player swipes on their own half. You pick from the same unlocked modes, and passing a mode’s score as either player unlocks the next mode for solo play too. The higher score wins.</li>
     </ol>
-    <p class="dialog-example">Örneğin ilk engel geniş boşluk, ikinci engel sarkan bir bloksa ikinci engelde <strong>zıpla</strong>. Üçüncü engelde <strong>kay</strong>.</p>
-    <p class="dialog-swipe">Telefonda parkurun üzerinde bu yönlere kaydır. Bilgisayarda ok tuşlarına bas.</p>
+    <p class="dialog-example">For example, if the first obstacle is a wide gap and the second is a hanging block, <strong>jump</strong> at the second one. At the third one, <strong>slide</strong>.</p>
+    <p class="dialog-swipe">On a phone, swipe in these directions on the track. On a computer, press the arrow keys.</p>
     <p class="dialog-keys">
-      <span><kbd aria-label="Sol ok"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></kbd> <b data-obstacle="back"></b>: geri sıçra</span>
-      <span><kbd aria-label="Yukarı ok"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></kbd> <b data-obstacle="jump"></b>: zıpla</span>
-      <span><kbd aria-label="Aşağı ok"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></kbd> <b data-obstacle="slide"></b>: kay</span>
-      <span><kbd aria-label="Sağ ok"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></kbd> <b data-obstacle="dash"></b>: kır geç</span>
-      <span><kbd>ESC</kbd> duraklat</span>
+      <span><kbd aria-label="Left arrow"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></kbd> <b data-obstacle="back"></b>: hop back</span>
+      <span><kbd aria-label="Up arrow"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></kbd> <b data-obstacle="jump"></b>: jump</span>
+      <span><kbd aria-label="Down arrow"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></kbd> <b data-obstacle="slide"></b>: slide</span>
+      <span><kbd aria-label="Right arrow"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></kbd> <b data-obstacle="dash"></b>: break through</span>
+      <span><kbd>ESC</kbd> pause</span>
     </p>
   </dialog>
   <div class="sr-only" id="announcement" aria-live="polite"></div>

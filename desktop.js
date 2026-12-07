@@ -6,10 +6,10 @@
   Koordinat: y = 0 görev çubuğunun üst kenarı, yukarı eksi.
 */
 const desktopShapes = {
-  jump: { name: "Eksik çubuk", past: "görev çubuğundaki boşluktu", color: "#d9f4f2" },
-  slide: { name: "Sarkan menü", past: "sarkan bir menüydü", color: "#f4f4f0" },
-  dash: { name: "Güvenlik duvarı", past: "bir güvenlik duvarıydı", color: "#e2672f" },
-  back: { name: "Kum saati", past: "sallanan bir kum saatiydi", color: "#ffc933" }
+  jump: { name: "Taskbar gap", past: "a gap in the taskbar", color: "#d9f4f2" },
+  slide: { name: "Dropdown menu", past: "a dropdown menu", color: "#f4f4f0" },
+  dash: { name: "Firewall", past: "a firewall", color: "#e2672f" },
+  back: { name: "Hourglass", past: "a swinging hourglass", color: "#ffc933" }
 };
 
 const desktopSkin = {
@@ -21,10 +21,13 @@ function createDesktopTheme(ctx, motionPreference) {
   const TASK = 46;
   const FONT = 'Tahoma, Verdana, Geneva, sans-serif';
   const G = { face: "#c4c7cb", light: "#ffffff", mid: "#868b92", dark: "#4a4f57", ink: "#0f1115", blue: "#1b3fb5", blueLight: "#4f7cf0", paper: "#ffffff" };
-  const WALLS = [[15, 118, 122], [70, 72, 158], [124, 44, 84]];
-  const TITLES = ["yanıt vermiyor", "yükleniyor %99", "kopyalanıyor...", "gecikme.exe", "adsız.txt", "bekleyin"];
-  const TASKS = ["not.txt", "müzik", "hesap", "resim", "gecikme.exe", "posta", "takvim"];
-  const ICONS = ["Belgeler", "Çöp", "Disket", "Oyunlar", "Müzik", "Ağ"];
+  // Masaüstü rengi engel boyuna göre değişir: birli camgöbeği, ikili çivit, üçlü mürdüm,
+  // dörtlü ısınmış pas, beşli sönmek üzere olan simsiyah ekran.
+  const WALLS = [[15, 118, 122], [70, 72, 158], [124, 44, 84], [104, 48, 24], [14, 17, 24]];
+  const CODE = "01ABCDEF#$%&<>/";
+  const TITLES = ["not responding", "loading 99%", "copying...", "lag.exe", "untitled.txt", "please wait"];
+  const TASKS = ["notes.txt", "music", "calc", "paint", "lag.exe", "mail", "calendar"];
+  const ICONS = ["Documents", "Trash", "Floppy", "Games", "Music", "Network"];
   const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const wall = [...WALLS[0]];
   const still = () => motionPreference.matches;
@@ -146,9 +149,13 @@ function createDesktopTheme(ctx, motionPreference) {
       }
     }
 
-    // Aşama ilerledikçe görüntü bozulur; engellerin bulunduğu alt bölge temiz kalır.
+    const clear = Math.max(40, skyHeight - 170); // engellerin bulunduğu alt bölge temiz kalır
+    if (level === 4) overheat(worldWidth, skyHeight, clear, move, time);
+    if (level >= 5) meltdown(worldWidth, skyHeight, clear, time);
+
+    // Aşama ilerledikçe görüntü bozulur.
     const beat = still() ? 0 : Math.floor(time * 2.5);
-    for (let k = 0; k < (level - 1) * 5; k++) {
+    for (let k = 0; k < Math.min(level - 1, 3) * 5; k++) {
       const id = k * 7.3 + beat * 1.7;
       const y = -skyHeight + hash(id) * Math.max(40, skyHeight - 170);
       const x = hash(id * 2.1) * worldWidth;
@@ -157,6 +164,66 @@ function createDesktopTheme(ctx, motionPreference) {
         for (let c = 0; c < 6; c++) rect(x + (c % 3) * 14, y + 14 + Math.floor(c / 3) * 14, 14, 14, (c + Math.floor(c / 3)) % 2 ? "#ff00dcaa" : "#000000aa");
       }
     }
+  }
+
+  /* Dörtlü: bilgisayar ısınıyor. Üstten turuncu sıcaklık vurur, "Low memory" uyarıları yüzer. */
+  function overheat(worldWidth, skyHeight, clear, move, time) {
+    const pulse = still() ? .5 : .5 + Math.sin(time * 2.2) * .5;
+    const heat = ctx.createLinearGradient(0, -skyHeight, 0, -skyHeight + clear);
+    heat.addColorStop(0, `rgba(255,120,30,${.16 + pulse * .1})`);
+    heat.addColorStop(1, "rgba(255,120,30,0)");
+    rect(0, -skyHeight, worldWidth, clear, heat);
+    // Isı dalgası: yukarı süzülen ince çizgiler.
+    ctx.fillStyle = "#ffb07033";
+    for (let k = 0; k < 14; k++) {
+      const x = hash(k * 3.7) * worldWidth;
+      const rise = still() ? 0 : (time * (18 + hash(k) * 22)) % clear;
+      const y = -skyHeight + clear - rise;
+      ctx.fillRect(x + Math.sin(time * 3 + k) * 4, y, 2, 16 + hash(k * 1.9) * 26);
+    }
+    const cell = 400, shift = move * .1;
+    for (let i = Math.floor(shift / cell) - 1; i * cell - shift < worldWidth + 40; i++) {
+      const id = i * 4.3 + 17;
+      if (hash(id) > .8) continue;
+      const w = 148, h = 64;
+      const x = i * cell - shift + hash(id * 2.3) * 240;
+      const y = -skyHeight + 40 + hash(id * 3.1) * Math.max(10, clear - h - 50);
+      ctx.globalAlpha = .9;
+      frame(x, y, w, h, "warning", true, 14);
+      ctx.fillStyle = "#ffd23f";
+      ctx.strokeStyle = G.ink;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x + 22, y + 26); ctx.lineTo(x + 34, y + 50); ctx.lineTo(x + 10, y + 50); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      label("!", x + 22, y + 44, 13, G.ink, "center");
+      label("Low memory", x + 44, y + 38, 11, G.ink);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* Beşli: ekran sönmek üzere. Üst bölgede yeşil kod yağar, ara ara ekran kararır. */
+  function meltdown(worldWidth, skyHeight, clear, time) {
+    ctx.font = `700 13px "Courier New", monospace`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    const column = 22;
+    for (let c = 0; c * column < worldWidth; c++) {
+      if (hash(c * 1.3) > .58) continue;
+      const speed = 40 + hash(c * 2.7) * 80;
+      const length = 5 + Math.floor(hash(c * 4.1) * 8);
+      const head = (still() ? hash(c) * clear : (time * speed + hash(c * 5.9) * clear) % (clear + length * 15)) - skyHeight;
+      for (let n = 0; n < length; n++) {
+        const y = head - n * 15;
+        if (y < -skyHeight || y > -skyHeight + clear - 14) continue;
+        const glyph = CODE[Math.floor(hash(c * 7.1 + n * 3.3 + Math.floor(time * 6)) * CODE.length)];
+        ctx.fillStyle = n === 0 ? "#d9ffe3" : `rgba(98,255,131,${.5 * (1 - n / length)})`;
+        ctx.fillText(glyph, c * column + 11, y);
+      }
+    }
+    // Ara ara kısa bir sönme: ekran bir an kararıp geri gelir.
+    const flicker = still() ? 0 : Math.max(0, Math.sin(time * 1.3) * Math.sin(time * 7.9) - .82) * 2.4;
+    if (flicker > 0) rect(0, -skyHeight, worldWidth, clear, `rgba(0,0,0,${flicker})`);
   }
 
   /* ---------- Görev çubuğu ve monitör çerçevesi ---------- */
@@ -179,7 +246,7 @@ function createDesktopTheme(ctx, motionPreference) {
         bevel(x + 13, 14, 22, 18, { fill: "#efe6d0", edge: 0, outline: 1.6 });
         rect(x + 16, 17, 16, 12, "#0c1710");
         rect(x + 20, 20, 2.6, 6, "#62ff83"); rect(x + 26, 20, 2.6, 6, "#62ff83");
-        label("MENÜ", x + 43, 23.5, 14, G.ink);
+        label("MENU", x + 43, 23.5, 14, G.ink);
       } else {
         const inset = turn === 2;
         bevel(x + 6, 9, 134, 28, { inset, outline: 0, fill: inset ? "#dfe1e4" : G.face });
@@ -316,9 +383,9 @@ function createDesktopTheme(ctx, motionPreference) {
   function menu(w, out, grow) {
     hanger(w / 2, out, grow, () => {
       bevel(-14, -146, w + 28, 17, {});
-      label("Dosya", -8, -137, 10, G.ink, "left", 400);
+      label("File", -8, -137, 10, G.ink, "left", 400);
       rect(24, -144, 32, 13, G.blue);
-      label("Düzen", 27, -137, 10, G.light, "left", 400);
+      label("Edit", 27, -137, 10, G.light, "left", 400);
     });
     // Liste panjur gibi yukarı toplanır, yukarıdan aşağı açılır.
     const h = 100 * (out ? 1 - out : grow);
@@ -328,7 +395,7 @@ function createDesktopTheme(ctx, motionPreference) {
     ctx.beginPath();
     ctx.rect(0, -128, w, h - 2);
     ctx.clip();
-    const items = ["Kes", "Kopyala", "Yapıştır", "Bekle..."];
+    const items = ["Cut", "Copy", "Paste", "Wait..."];
     items.forEach((item, i) => {
       const y = -115 + i * 24;
       if (i === 3) rect(4, y - 10, w - 8, 20, G.blue);
@@ -382,7 +449,7 @@ function createDesktopTheme(ctx, motionPreference) {
     ctx.restore();
     hanger(w / 2, out, grow, () => {
       bevel(w / 2 - 34, -pivot - 13, 68, 14, {});
-      label("bekleyin", w / 2, -pivot - 5.5, 10, G.ink, "center", 400);
+      label("please wait", w / 2, -pivot - 5.5, 10, G.ink, "center", 400);
     });
   }
 
